@@ -9,6 +9,7 @@ import { Magnetic, RollText, Scramble } from "./ui";
 import { BOOKING_FORMS, BOOK_LINKS, BOOK_TABS, type BookLink } from "@/data/updates";
 import { useSite } from "./ContentProvider";
 import { NotificationBell } from "./SiteChrome";
+import { toTop } from "./SmoothScroll";
 
 const links = [
   { href: "/packages", label: "Tours" },
@@ -69,7 +70,8 @@ export default function Nav() {
           { clipPath: "circle(0% at 100% 0%)" },
           { clipPath: "circle(150% at 100% 0%)", duration: 0.9, ease: "expo.inOut" },
         )
-        .from("[data-menu-item]", { yPercent: 120, opacity: 0, stagger: 0.07, duration: 0.8, ease: "expo.out" }, "-=0.4");
+        // fromTo, not from: the paused timeline built while closed already left the items at opacity 0, and .from would animate 0 -> 0 (blank menu)
+        .fromTo("[data-menu-item]", { yPercent: 120, opacity: 0 }, { yPercent: 0, opacity: 1, stagger: 0.07, duration: 0.8, ease: "expo.out" }, "-=0.4");
       if (open) tl.play();
       else gsap.to(menu.current, { clipPath: "circle(0% at 100% 0%)", duration: 0.6, ease: "expo.inOut", onComplete: () => gsap.set(menu.current, { display: "none" }) });
     },
@@ -89,7 +91,7 @@ export default function Nav() {
         {/* page-coloured fade behind the floating pill, so content scrolling up never shows in the gap above it */}
         <div aria-hidden className={`pointer-events-none absolute inset-x-0 -top-px h-[calc(100%+12px)] bg-[linear-gradient(to_bottom,var(--page-bg,var(--ink))_55%,transparent)] transition-opacity duration-500 ${scrolled ? "opacity-100" : "opacity-0"}`} />
         <nav className="frost-glass nav-glass relative mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-full py-2 pl-5 pr-2">
-          <Link href="/" className="flex shrink-0 items-center gap-3" data-cursor="Home">
+          <Link href="/" onClick={toTop} className="flex shrink-0 items-center gap-3" data-cursor="Home">
             <span className="relative size-6 rotate-45 border border-glow">
               <span className="absolute inset-1 bg-glow/60" />
             </span>
@@ -150,7 +152,7 @@ export default function Nav() {
 
       <div
         ref={menu}
-        className="fixed inset-0 z-[45] hidden flex-col gap-4 overflow-y-auto bg-night px-8 py-24 [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto"
+        className="fixed inset-0 z-[45] hidden flex-col gap-3 overflow-y-auto bg-night px-6 pb-16 pt-28 sm:px-8 [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto [&>*]:shrink-0"
         style={{ clipPath: "circle(0% at 100% 0%)" }}
       >
         {services.map((v, i) => (
@@ -161,7 +163,7 @@ export default function Nav() {
                 type="button"
                 onClick={() => setSvc(svc === v.id ? null : v.id)}
                 aria-expanded={svc === v.id}
-                className="flex w-full items-baseline gap-4 text-left text-4xl font-light sm:text-5xl"
+                className="flex w-full items-baseline gap-4 text-left text-3xl font-light leading-tight sm:text-5xl"
               >
                 <span className="label text-glow">0{i + 1}</span>
                 {v.label}
@@ -188,7 +190,7 @@ export default function Nav() {
         ))}
         {links.map((l, i) => (
           <div key={l.href} className="overflow-hidden">
-            <Link data-menu-item href={l.href} onClick={() => setOpen(false)} className="flex items-baseline gap-4 text-4xl font-light sm:text-5xl">
+            <Link data-menu-item href={l.href} onClick={() => setOpen(false)} className="flex items-baseline gap-4 text-3xl font-light leading-tight sm:text-5xl">
               <span className="label text-glow">0{services.length + i + 1}</span>
               {l.label}
             </Link>

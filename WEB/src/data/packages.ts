@@ -1,6 +1,8 @@
 export type Category = "Beach" | "Mountains" | "City" | "Adventure" | "Culture";
 
 export type Package = {
+  /** false = switched off in the CRM: hidden from every page, its URL returns 404 (missing = on) */
+  enabled?: boolean;
   slug: string;
   title: string;
   place: string;

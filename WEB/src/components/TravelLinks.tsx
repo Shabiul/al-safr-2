@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import { BOOKING_FORMS, BOOK_TABS } from "@/data/updates";
 import { sendBooking } from "@/app/(site)/actions";
+import { customFor, customKey, fieldCfg, type CustomField, type FieldCfg, type FormLabel } from "@/data/form-fields";
 import { useSite } from "./ContentProvider";
 import { SendOnWhatsApp } from "./WhatsApp";
 import Coupon from "./Coupon";
@@ -23,6 +25,12 @@ const CODES = [
   ["+1", "USA / Canada"],
 ];
 
+const PURPOSES = ["Visa application", "Onward / return travel proof", "Visa extension", "Passport renewal", "Actual travel", "Other"];
+const RAIL_CLASSES = ["Any", "1st class", "2nd class"];
+const ROOMS = ["1", "2", "3", "4", "5", "6"];
+const MEALS = ["Room only", "Breakfast", "Half board", "Full board", "All inclusive"];
+const BUS_TYPES = ["Any", "AC Sleeper", "AC Seater", "Non-AC Sleeper", "Non-AC Seater", "Volvo / Multi-axle"];
+
 type Slide = { id: string; label: string; node: React.ReactNode };
 /** today's date for the date pickers' min; read after mount because the page is prerendered (empty until then, so no min is set) */
 const noop = () => () => {};
@@ -38,7 +46,7 @@ const pair = (l: string) => {
 export default function TravelLinks() {
   const site = useSite();
   const forms = { ...BOOKING_FORMS, ...site.forms };
-  const nodes: Record<string, React.ReactNode> = { flights: <DummyTicket f={forms} />, hotels: <Hotel f={forms} />, buses: <Bus />, trains: <Rail f={forms} /> };
+  const nodes: Record<string, React.ReactNode> = { flights: <DummyTicket f={forms} />, hotels: <Hotel f={forms} />, buses: <Bus f={forms} />, trains: <Rail f={forms} /> };
   const slides: Slide[] = BOOK_TABS.filter((t) => forms[t.on]).map((t) => ({ id: t.id, label: t.label, node: nodes[t.id] }));
 
   const track = useRef<HTMLDivElement>(null);
@@ -259,28 +267,121 @@ function Pax({ seniors = true }: { seniors?: boolean }) {
   );
 }
 
-function Phone() {
+/* ---------- fields: label, hint, required and on/off come from the CRM (Website content -> Form fields) ---------- */
+
+/** the settings of one built-in field, or null when the CRM switched it off */
+function useFields() {
+  const { formFields } = useSite();
+  const cfg = useMemo(() => fieldCfg(formFields), [formFields]);
+  return (id: string): FieldCfg | null => {
+    const c = cfg.get(id);
+    return c && c.enabled ? c : null;
+  };
+}
+
+function Fld({ c, className, children }: { c: FieldCfg | null; className?: string; children: (c: FieldCfg) => React.ReactNode }) {
+  if (!c) return null;
   return (
-    <div className="grid grid-cols-[8.5rem_1fr] gap-3">
-      <Label text="Country code">
-        <select name="code" defaultValue="+91" className={`field ${opt}`}>
-          {CODES.map(([c, n]) => (
-            <option key={n} value={c}>
-              {n} ({c})
-            </option>
-          ))}
-        </select>
-      </Label>
-      <Label text="Mobile no">
-        <input name="phone" type="tel" inputMode="tel" required placeholder="Mobile no" autoComplete="tel-national" className="field" />
-      </Label>
+    <div className={className}>
+      <Label text={`${c.label}${c.required ? " *" : ""}`}>{children(c)}</Label>
     </div>
+  );
+}
+
+function Choice({ name, options, c, defaultValue }: { name: string; options: readonly string[]; c: FieldCfg; defaultValue?: string }) {
+  return (
+    <select name={name} required={c.required} defaultValue={defaultValue ?? (c.required ? options[0] : "")} className={`field ${opt}`}>
+      {!c.required && <option value="">{c.placeholder || "No preference"}</option>}
+      {options.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
+  );
+}
+
+/** the team's own questions for this form and section */
+function Extra({ form, section }: { form: FormLabel; section: CustomField["section"] }) {
+  const list = customFor(useSite().customFields, form, section);
+  if (!list.length) return null;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {list.map((x) => {
+        const name = customKey(x);
+        const text = `${x.label}${x.required ? " *" : ""}`;
+        if (x.type === "Checkbox")
+          return (
+            <label key={name} className="flex items-center gap-3 text-sm sm:col-span-2">
+              <input type="checkbox" name={name} value="Yes" required={x.required} className="size-4 accent-[var(--glow)]" />
+              {text}
+            </label>
+          );
+        return (
+          <div key={name} className={x.type === "Long text" ? "sm:col-span-2" : ""}>
+            <Label text={text}>
+              {x.type === "Long text" ? (
+                <textarea name={name} rows={2} required={x.required} placeholder={x.placeholder} className="field resize-none" />
+              ) : x.type === "Dropdown" ? (
+                <select name={name} required={x.required} defaultValue="" className={`field ${opt}`}>
+                  <option value="" disabled={x.required}>
+                    {x.placeholder || "Choose…"}
+                  </option>
+                  {x.options.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  name={name}
+                  type={x.type === "Number" ? "number" : x.type === "Date" ? "date" : x.type === "Email" ? "email" : "text"}
+                  required={x.required}
+                  placeholder={x.placeholder}
+                  className="field"
+                />
+              )}
+            </Label>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** the customer's own details, the same on every form */
+function Contact({ form }: { form: FormLabel }) {
+  const F = useFields();
+  const phone = F("contact.phone")!;
+  return (
+    <fieldset className="space-y-3 border-t border-ice/10 pt-4">
+      <legend className="mb-1 text-sm font-semibold">Your details</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Fld c={F("contact.name")}>{(c) => <input name="name" required={c.required} placeholder={c.placeholder} autoComplete="name" className="field" />}</Fld>
+        <Fld c={F("contact.email")}>{(c) => <input name="email" type="email" required={c.required} placeholder={c.placeholder} autoComplete="email" className="field" />}</Fld>
+      </div>
+      <div className="grid grid-cols-[8.5rem_1fr] gap-3">
+        <Label text="Country code">
+          <select name="code" defaultValue="+91" className={`field ${opt}`}>
+            {CODES.map(([c, n]) => (
+              <option key={n} value={c}>
+                {n} ({c})
+              </option>
+            ))}
+          </select>
+        </Label>
+        <Label text={`${phone.label} *`}>
+          <input name="phone" type="tel" inputMode="tel" required placeholder={phone.placeholder} autoComplete="tel-national" className="field" />
+        </Label>
+      </div>
+      <Fld c={F("contact.notes")}>{(c) => <textarea name="notes" rows={2} required={c.required} placeholder={c.placeholder} className="field resize-none" />}</Fld>
+      <Extra form={form} section="Your details" />
+    </fieldset>
   );
 }
 
 /** wraps a form: honeypot, posting, and the thank-you state */
 function BookingForm({ kind, children, cta, done }: { kind: "dummy" | "rail" | "hotel" | "bus"; children: React.ReactNode; cta: string; done: string }) {
   const [state, send, pending] = useActionState(sendBooking, { ok: false });
+  const coupon = useFields()("contact.coupon");
+  const service = ({ dummy: "Flights", rail: "Trains", hotel: "Hotels", bus: "Buses" } as const)[kind];
   if (state.ok)
     return (
       <div role="status" className="flex min-h-80 flex-col items-center justify-center gap-3 text-center">
@@ -295,7 +396,7 @@ function BookingForm({ kind, children, cta, done }: { kind: "dummy" | "rail" | "
       <input type="hidden" name="kind" value={kind} />
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       {children}
-      <Coupon use={{ service: ({ dummy: "Flights", rail: "Trains", hotel: "Hotels", bus: "Buses" } as const)[kind] }} />
+      {coupon && <Coupon use={{ service }} label={coupon.label} placeholder={coupon.placeholder} />}
       {state.error && (
         <p role="alert" className="text-sm text-sand">
           {state.error}
@@ -317,56 +418,57 @@ type Forms = typeof BOOKING_FORMS;
 
 function DummyTicket({ f }: { f: Forms }) {
   const today = useToday();
-  const [trip, setTrip] = useState("One Way");
+  const F = useFields();
+  const tripOn = !!F("flights.trip");
+  const [pick, setTrip] = useState("One Way");
+  const trip = tripOn ? pick : "One Way";
   const [dep, setDep] = useState("");
   const classes = f.dummyClasses.length ? f.dummyClasses : ["Economy"];
+  const nats = f.nationalities.length ? f.nationalities : ["Other"];
   return (
-    <div className={`${panel} lg:grid-cols-[1fr_minmax(0,34rem)] lg:items-center`}>
-      <div className="text-center lg:px-6">
-        <p className="text-3xl font-light text-sand md:text-5xl">{f.dummyEyebrow}</p>
-        <h3 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">{f.dummyHeadline}</h3>
-        <p className="mt-3 text-3xl font-bold tracking-tight text-glow md:text-5xl">{f.dummyPromise}</p>
-        <p className="mt-4 text-xl font-semibold md:text-2xl">{f.dummyTag}</p>
-        <div className="mx-auto mt-8 max-w-md space-y-1 text-sm text-ice/60">
-          {f.dummyBlurb.split("\n").map((l, i) => (
-            <p key={i} className={i === 0 ? "font-semibold text-ice" : ""}>
-              {l}
-            </p>
-          ))}
+    <div className={`${panel} lg:grid-cols-[1fr_minmax(0,34rem)] lg:items-stretch`}>
+      {/* photos set in the CRM take the whole column; the heading text only shows when there are none */}
+      {hasPics(f.flightsImages) ? (
+        <Photos list={f.flightsImages} fill />
+      ) : (
+        <div className="flex flex-col justify-center text-center lg:px-6">
+          <p className="text-3xl font-light text-sand md:text-5xl">{f.dummyEyebrow}</p>
+          <h3 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">{f.dummyHeadline}</h3>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-glow md:text-5xl">{f.dummyPromise}</p>
+          <p className="mt-4 text-xl font-semibold md:text-2xl">{f.dummyTag}</p>
+          <div className="mx-auto mt-8 max-w-md space-y-1 text-sm text-ice/60">
+            {f.dummyBlurb.split("\n").map((l, i) => (
+              <p key={i} className={i === 0 ? "font-semibold text-ice" : ""}>
+                {l}
+              </p>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
         <BookingForm kind="dummy" cta="Book" done="Our team will contact you on the number you gave, usually within 30 minutes.">
           <input type="hidden" name="trip" value={trip} />
-          <Pills value={trip} options={["One Way", "Round Trip"]} onChange={setTrip} />
+          {tripOn && <Pills value={trip} options={["One Way", "Round Trip"]} onChange={setTrip} />}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Label text="From">
-              <input name="from" required placeholder="From where?" autoComplete="off" className="field" />
-            </Label>
-            <Label text="To">
-              <input name="to" required placeholder="To where?" autoComplete="off" className="field" />
-            </Label>
-            <Label text="Departure">
-              <input name="date" type="date" required min={today} value={dep} onChange={(e) => setDep(e.target.value)} className="field" />
-            </Label>
+            <Fld c={F("flights.from")}>{(c) => <input name="from" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
+            <Fld c={F("flights.to")}>{(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
+            <Fld c={F("flights.date")}>
+              {(c) => <input name="date" type="date" required={c.required} min={today} value={dep} onChange={(e) => setDep(e.target.value)} className="field" />}
+            </Fld>
             {trip === "Round Trip" && (
-              <Label text="Return date">
-                <input name="return" type="date" required min={dep || today} className="field" />
-              </Label>
+              <Fld c={F("flights.return")}>{(c) => <input name="return" type="date" required={c.required} min={dep || today} className="field" />}</Fld>
             )}
-            <Label text="Travellers">
-              <Pax seniors={false} />
-            </Label>
-            <Label text="Class">
-              <select name="class" defaultValue={classes[0]} className={`field ${opt}`}>
-                {classes.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </Label>
+            <Fld c={F("flights.travellers")}>{() => <Pax seniors={false} />}</Fld>
+            <Fld c={F("flights.class")}>{(c) => <Choice name="class" options={classes} c={c} />}</Fld>
+            <Fld c={F("flights.purpose")}>{(c) => <Choice name="purpose" options={PURPOSES} c={c} />}</Fld>
+            <Fld c={F("flights.nationality")}>{(c) => <Choice name="nationality" options={nats} c={c} />}</Fld>
+            <Fld c={F("flights.passengers")} className="sm:col-span-2">
+              {(c) => <textarea name="passengers" required={c.required} rows={2} placeholder={c.placeholder} className="field resize-none" />}
+            </Fld>
           </div>
-          <Phone />
+          <Extra form="Flights" section="Trip details" />
+          <Contact form="Flights" />
         </BookingForm>
       </div>
     </div>
@@ -390,13 +492,16 @@ function Flag({ iso }: { iso: string }) {
 
 function Rail({ f }: { f: Forms }) {
   const today = useToday();
+  const F = useFields();
   const [p, setP] = useState(0);
   const [country, setCountry] = useState("");
   const globals = f.railCountries.map(pair);
   const passes = f.railPassCountries.map(pair);
   const nats = f.nationalities.length ? f.nationalities : ["Other"];
+  const popular = F("trains.popular");
   return (
     <div className={`${panel} gap-8`}>
+      <Photos list={f.trainsImages} wide />
       <div role="tablist" className="grid gap-3 md:grid-cols-3">
         {PRODUCTS.map(([name, sub], i) => (
           <button
@@ -431,9 +536,9 @@ function Rail({ f }: { f: Forms }) {
         done="Our rail desk will send you options and prices on the number you gave."
       >
         <input type="hidden" name="product" value={PRODUCTS[p][0]} />
-        {p === 2 && (
+        {p === 2 && popular && (
           <div className="rounded-2xl bg-ice/5 p-4">
-            <p className="mb-3 text-sm font-semibold">Popular global destinations</p>
+            <p className="mb-3 text-sm font-semibold">{popular.label}</p>
             <div className="flex flex-wrap gap-2">
               {globals.map((g) => (
                 <button
@@ -448,50 +553,35 @@ function Rail({ f }: { f: Forms }) {
                 </button>
               ))}
             </div>
+            <input type="hidden" name="country" value={country} />
           </div>
         )}
-        {p === 2 && <input type="hidden" name="country" value={country} />}
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {p === 1 ? (
-            <Label text="Country to visit *">
-              <select name="country" required defaultValue={passes[0]?.name} className={`field ${opt}`}>
-                {passes.map((c) => (
-                  <option key={c.name}>{c.name}</option>
-                ))}
-              </select>
-            </Label>
+            <Fld c={F("trains.country")}>{(c) => <Choice name="country" options={passes.map((x) => x.name)} c={c} defaultValue={passes[0]?.name} />}</Fld>
           ) : (
             <>
-              <Label text="From (origin city / station) *">
-                <input name="from" required placeholder="Enter origin city or station" autoComplete="off" className="field" />
-              </Label>
-              <Label text="To (destination city / station) *">
-                <input name="to" required placeholder="Enter destination city or station" autoComplete="off" className="field" />
-              </Label>
+              <Fld c={F("trains.from")}>{(c) => <input name="from" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
+              <Fld c={F("trains.to")}>{(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
             </>
           )}
-          <Label text={p === 1 ? "Valid from *" : "Departure date & time *"}>
-            <div className="flex gap-2">
-              <input name="date" type="date" required min={today} className="field" />
-              {p !== 1 && <input name="time" type="time" defaultValue="06:00" className="field w-32 shrink-0" />}
-            </div>
-          </Label>
-          <Label text="Pax information *">
-            <Pax />
-          </Label>
-          <Label text="Nationality or residency *">
-            <select name="nationality" defaultValue={nats[0]} className={`field ${opt}`}>
-              {nats.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </Label>
+          <Fld c={(() => { const c = F("trains.date"); return c && p === 1 ? { ...c, label: "Valid from" } : c; })()}>
+            {(c) => <input name="date" type="date" required={c.required} min={today} className="field" />}
+          </Fld>
+          {p !== 1 && <Fld c={F("trains.time")}>{(c) => <input name="time" type="time" required={c.required} defaultValue="06:00" className="field" />}</Fld>}
+          <Fld c={F("trains.pax")}>{() => <Pax />}</Fld>
+          <Fld c={F("trains.nationality")}>{(c) => <Choice name="nationality" options={nats} c={c} />}</Fld>
+          <Fld c={F("trains.railClass")}>{(c) => <Choice name="railClass" options={RAIL_CLASSES} c={c} />}</Fld>
+          <Fld c={F("trains.passengers")}>
+            {(c) => <textarea name="passengers" required={c.required} rows={1} placeholder={c.placeholder} className="field resize-none" />}
+          </Fld>
         </div>
-        {f.railNotice && <p className="rounded-xl border border-sand/40 bg-sand/10 px-4 py-3 text-xs text-ice/75">ⓘ {f.railNotice}</p>}
-        <div className="md:max-w-md">
-          <Phone />
-        </div>
+        {f.railNotice && F("trains.nationality") && (
+          <p className="rounded-xl border border-sand/40 bg-sand/10 px-4 py-3 text-xs text-ice/75">ⓘ {f.railNotice}</p>
+        )}
+        <Extra form="Trains" section="Trip details" />
+        <Contact form="Trains" />
       </BookingForm>
     </div>
   );
@@ -501,41 +591,38 @@ function Rail({ f }: { f: Forms }) {
 
 function Hotel({ f }: { f: Forms }) {
   const today = useToday();
+  const F = useFields();
   const [inn, setInn] = useState("");
   const stars = f.hotelStars.length ? f.hotelStars : ["Any"];
   return (
-    <div className={`${panel} lg:grid-cols-[1fr_minmax(0,34rem)] lg:items-center`}>
-      <div className="text-center lg:px-6">
-        <p className="text-3xl font-light text-sand md:text-5xl">Need a room?</p>
-        <h3 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">Hotels, villas &amp; apartments</h3>
-        <p className="mx-auto mt-6 max-w-md text-sm text-ice/60">Tell us where and when. We compare stays and send you the best options and prices.</p>
-      </div>
+    <div className={`${panel} lg:grid-cols-[1fr_minmax(0,34rem)] lg:items-stretch`}>
+      {/* photos set in the CRM take the whole column; the heading text only shows when there are none */}
+      {hasPics(f.hotelsImages) ? (
+        <Photos list={f.hotelsImages} fill />
+      ) : (
+        <div className="flex flex-col justify-center text-center lg:px-6">
+          <p className="text-3xl font-light text-sand md:text-5xl">Need a room?</p>
+          <h3 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">Hotels, villas &amp; apartments</h3>
+          <p className="mx-auto mt-6 max-w-md text-sm text-ice/60">Tell us where and when. We compare stays and send you the best options and prices.</p>
+        </div>
+      )}
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
         <BookingForm kind="hotel" cta="Request hotel options" done="Our team will send hotel options and prices on the number you gave.">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Label text="City or hotel">
-                <input name="to" required placeholder="Where are you staying?" autoComplete="off" className="field" />
-              </Label>
-            </div>
-            <Label text="Check-in">
-              <input name="date" type="date" required min={today} value={inn} onChange={(e) => setInn(e.target.value)} className="field" />
-            </Label>
-            <Label text="Check-out">
-              <input name="return" type="date" required min={inn || today} className="field" />
-            </Label>
-            <Label text="Guests">
-              <Pax seniors={false} />
-            </Label>
-            <Label text="Hotel class">
-              <select name="class" defaultValue={stars[0]} className={`field ${opt}`}>
-                {stars.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </Label>
+            <Fld c={F("hotels.to")} className="sm:col-span-2">
+              {(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}
+            </Fld>
+            <Fld c={F("hotels.date")}>
+              {(c) => <input name="date" type="date" required={c.required} min={today} value={inn} onChange={(e) => setInn(e.target.value)} className="field" />}
+            </Fld>
+            <Fld c={F("hotels.return")}>{(c) => <input name="return" type="date" required={c.required} min={inn || today} className="field" />}</Fld>
+            <Fld c={F("hotels.guests")}>{() => <Pax seniors={false} />}</Fld>
+            <Fld c={F("hotels.class")}>{(c) => <Choice name="class" options={stars} c={c} />}</Fld>
+            <Fld c={F("hotels.rooms")}>{(c) => <Choice name="rooms" options={ROOMS} c={c} />}</Fld>
+            <Fld c={F("hotels.meals")}>{(c) => <Choice name="meals" options={MEALS} c={c} />}</Fld>
           </div>
-          <Phone />
+          <Extra form="Hotels" section="Trip details" />
+          <Contact form="Hotels" />
         </BookingForm>
       </div>
     </div>
@@ -544,34 +631,77 @@ function Hotel({ f }: { f: Forms }) {
 
 /* ---------- buses ---------- */
 
-function Bus() {
+function Bus({ f }: { f: Forms }) {
   const today = useToday();
+  const F = useFields();
   return (
-    <div className={`${panel} lg:grid-cols-[1fr_minmax(0,34rem)] lg:items-center`}>
-      <div className="text-center lg:px-6">
-        <p className="text-3xl font-light text-sand md:text-5xl">Going by road?</p>
-        <h3 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">Intercity &amp; overnight buses</h3>
-        <p className="mx-auto mt-6 max-w-md text-sm text-ice/60">Give us the route and the day. We find the seats and confirm with you.</p>
-      </div>
+    <div className={`${panel} lg:grid-cols-[1fr_minmax(0,34rem)] lg:items-stretch`}>
+      {/* photos set in the CRM take the whole column; the heading text only shows when there are none */}
+      {hasPics(f.busesImages) ? (
+        <Photos list={f.busesImages} fill />
+      ) : (
+        <div className="flex flex-col justify-center text-center lg:px-6">
+          <p className="text-3xl font-light text-sand md:text-5xl">Going by road?</p>
+          <h3 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">Intercity &amp; overnight buses</h3>
+          <p className="mx-auto mt-6 max-w-md text-sm text-ice/60">Give us the route and the day. We find the seats and confirm with you.</p>
+        </div>
+      )}
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
         <BookingForm kind="bus" cta="Request bus seats" done="Our team will confirm bus options and fares on the number you gave.">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Label text="From">
-              <input name="from" required placeholder="From where?" autoComplete="off" className="field" />
-            </Label>
-            <Label text="To">
-              <input name="to" required placeholder="To where?" autoComplete="off" className="field" />
-            </Label>
-            <Label text="Travel date">
-              <input name="date" type="date" required min={today} className="field" />
-            </Label>
-            <Label text="Passengers">
-              <Pax seniors={false} />
-            </Label>
+            <Fld c={F("buses.from")}>{(c) => <input name="from" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
+            <Fld c={F("buses.to")}>{(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
+            <Fld c={F("buses.date")}>{(c) => <input name="date" type="date" required={c.required} min={today} className="field" />}</Fld>
+            <Fld c={F("buses.pax")}>{() => <Pax seniors={false} />}</Fld>
+            <Fld c={F("buses.busType")}>{(c) => <Choice name="busType" options={BUS_TYPES} c={c} />}</Fld>
+            <Fld c={F("buses.pickup")}>{(c) => <input name="pickup" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
           </div>
-          <Phone />
+          <Extra form="Buses" section="Trip details" />
+          <Contact form="Buses" />
         </BookingForm>
       </div>
+    </div>
+  );
+}
+
+/* ---------- photos beside the forms (CRM: Booking forms -> photos) ---------- */
+
+const hasPics = (list: string[] | undefined) => !!list?.some(Boolean);
+
+function Photos({ list, wide = false, fill = false }: { list: string[] | undefined; wide?: boolean; fill?: boolean }) {
+  const pics = (list ?? []).filter(Boolean);
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (pics.length < 2) return;
+    const id = setInterval(() => setAt((n) => (n + 1) % pics.length), 4500);
+    return () => clearInterval(id);
+  }, [pics.length]);
+  if (!pics.length) return null;
+  return (
+    <div className={`relative overflow-hidden rounded-3xl bg-ice/5 ${fill ? "h-56 sm:h-72 lg:h-auto lg:min-h-[26rem]" : wide ? "aspect-[16/7] md:aspect-[21/5]" : "mx-auto mt-8 aspect-[16/9] w-full max-w-md"}`}>
+      {pics.map((src, i) => (
+        <Image
+          key={src + i}
+          src={src}
+          alt=""
+          fill
+          sizes={wide ? "(min-width: 1024px) 1300px, 100vw" : "(min-width: 1024px) 700px, 100vw"}
+          className={`object-cover transition-opacity duration-1000 ${i === at % pics.length ? "opacity-100" : "opacity-0"}`}
+        />
+      ))}
+      {pics.length > 1 && (
+        <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+          {pics.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setAt(i)}
+              aria-label={`Show photo ${i + 1}`}
+              className={`h-1.5 rounded-full transition-all ${i === at % pics.length ? "w-6 bg-white" : "w-1.5 bg-white/60"}`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

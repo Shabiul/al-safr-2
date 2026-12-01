@@ -1,5 +1,6 @@
 "use server";
 
+import { customKey } from "@/data/form-fields";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
@@ -109,6 +110,23 @@ export async function saveCollection(key: string, drafts: Draft[]): Promise<{ ok
         // the site's cards and enquiry form assume at least one stop and one date
         if (!(p.route as unknown[]).length) throw new Error(`${p.title}: add at least one route stop`);
         if (!(p.departures as unknown[]).length) throw new Error(`${p.title}: add at least one departure date`);
+      }
+    }
+    if (key === "formFields") {
+      const ids = items.map((x) => String(x.id));
+      const dup = ids.find((x, i) => ids.indexOf(x) !== i);
+      if (dup) throw new Error(`"${dup}" is listed twice`);
+    }
+    if (key === "customFields") {
+      const seen = new Set<string>();
+      for (const x of items) {
+        const k = customKey({ label: String(x.label) });
+        if (k === "x_") throw new Error(`"${x.label}": the label needs some letters or numbers`);
+        if (seen.has(k)) throw new Error(`Two extra fields are called "${x.label}"`);
+        seen.add(k);
+        if (x.type === "Dropdown" && !(x.options as string[]).length) throw new Error(`"${x.label}": add the dropdown choices`);
+        if (!x.type) x.type = "Short text";
+        if (!x.section) x.section = "Trip details";
       }
     }
     if (key === "bookLinks") {

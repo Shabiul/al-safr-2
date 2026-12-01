@@ -286,3 +286,9 @@ body {
 @keyframes beam {
   to { --beam-angle: 360deg; }
 }
+
+/* phones: nothing may widen the page sideways (tilted strips, wide headlines); clip, not hidden, so sticky/pinned sections keep working */
+html,
+body {
+  overflow-x: clip;
+}

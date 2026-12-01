@@ -2,6 +2,7 @@
 // action converts + validates with the same lists, so the two can't drift apart. Client-safe.
 import type { Content } from "./content-shared";
 import { PROMO_SCOPES } from "@/data/updates";
+import { CUSTOM_FORMS, CUSTOM_SECTIONS, CUSTOM_TYPES, FIELD_IDS } from "@/data/form-fields";
 
 export type FieldType = "text" | "textarea" | "number" | "date" | "datetime" | "bool" | "select" | "image" | "images" | "lines" | "itinerary" | "route" | "coords" | "packages" | "url" | "checks";
 export type Field = { key: string; label: string; type: FieldType; options?: readonly string[]; hint?: string; required?: boolean; optional?: boolean; /** bool only: value when nothing is stored yet */ defaultOn?: boolean };
@@ -16,6 +17,7 @@ export const COLLECTIONS: { key: CollectionKey; title: string; sub: string; sing
     sub: "Every tour on the site: text, prices, photos, day plans, routes and departure dates.",
     titleKey: "title",
     fields: [
+      { key: "enabled", label: "Show on the website", type: "bool", defaultOn: true, hint: "off hides the tour everywhere (lists, search, globe, deals) and its page; turn it back on any time" },
       { key: "title", label: "Title", type: "text", required: true },
       { key: "slug", label: "URL slug", type: "text", required: true, hint: "lower-case-with-dashes; the page lives at /packages/<slug>" },
       { key: "place", label: "Places line", type: "text", hint: "e.g. Munnar · Alleppey · Kovalam" },
@@ -141,6 +143,10 @@ export const COLLECTIONS: { key: CollectionKey; title: string; sub: string; sing
     titleKey: "dummyHeadline",
     fields: [
       { key: "bgImage", label: "Section background photo", type: "image", optional: true, hint: "shown behind the whole Book it yourself section; leave empty for none" },
+      { key: "trainsImages", label: "Trains: photos beside the form", type: "images", hint: "several photos cross-fade; none = no photo" },
+      { key: "flightsImages", label: "Flights: photos beside the form", type: "images" },
+      { key: "hotelsImages", label: "Hotels: photos beside the form", type: "images" },
+      { key: "busesImages", label: "Buses: photos beside the form", type: "images" },
       { key: "dummyEnabled", defaultOn: true, label: "Show the Flights (dummy ticket) form", type: "bool" },
       { key: "hotelEnabled", defaultOn: true, label: "Show the Hotels form", type: "bool" },
       { key: "busEnabled", defaultOn: true, label: "Show the Buses form", type: "bool" },
@@ -158,6 +164,35 @@ export const COLLECTIONS: { key: CollectionKey; title: string; sub: string; sing
       { key: "railCountries", label: "Global rail: popular countries", type: "lines", hint: "one per line: Country | 2-letter code, e.g. Japan | jp" },
       { key: "railPassCountries", label: "Rail passes: countries to visit", type: "lines", hint: "one per line: Country | 2-letter code" },
       { key: "nationalities", label: "Nationality list", type: "lines", hint: "one per line" },
+    ],
+  },
+  {
+    key: "formFields",
+    title: "Form fields: built-in",
+    sub: "Every field of the Trains, Flights, Hotels and Buses forms (contact.* = the Your details block on all four). Rename, change the hint text, make required or optional, or switch off.",
+    titleKey: "id",
+    fields: [
+      { key: "enabled", label: "Show this field", type: "bool", defaultOn: true, hint: "off = hidden and never required; Mobile no always stays on" },
+      { key: "id", label: "Field", type: "select", options: FIELD_IDS, required: true, hint: "form.field, e.g. flights.passengers" },
+      { key: "label", label: "Label", type: "text", required: true },
+      { key: "placeholder", label: "Hint text inside the box", type: "text" },
+      { key: "required", label: "Required", type: "bool" },
+    ],
+  },
+  {
+    key: "customFields",
+    title: "Form fields: extra",
+    sub: "Add your own questions to any of the four forms. Answers are saved in the lead's notes in the CRM.",
+    titleKey: "label",
+    fields: [
+      { key: "enabled", label: "Show this field", type: "bool", defaultOn: true },
+      { key: "label", label: "Question / label", type: "text", required: true },
+      { key: "forms", label: "Show on", type: "checks", options: CUSTOM_FORMS, required: true },
+      { key: "type", label: "Answer type", type: "select", options: CUSTOM_TYPES },
+      { key: "options", label: "Dropdown choices", type: "lines", hint: "one per line; only for the Dropdown type" },
+      { key: "placeholder", label: "Hint text inside the box", type: "text" },
+      { key: "required", label: "Required", type: "bool" },
+      { key: "section", label: "Where in the form", type: "select", options: CUSTOM_SECTIONS },
     ],
   },
   {

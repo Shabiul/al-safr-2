@@ -147,9 +147,9 @@ function PackageSearch({ initial = {} }: { initial?: Initial }) {
         onSubmit={(e) => {
           e.preventDefault();
           const el = document.getElementById("results");
-          if (el) scrollToEl(el, -(navBottom() + 96)); // clear the pinned navbar and the sticky search bar
+          if (el) scrollToEl(el, -(navBottom() + (matchMedia("(min-width: 768px)").matches ? 96 : 16))); // clear the pinned navbar, and on desktop the sticky search bar
         }}
-        className="frost-glass sticky top-[calc(var(--nav-h)+0.5rem)] z-30 mt-10 grid gap-1 rounded-3xl p-2 md:grid-cols-[1.4fr_1fr_0.8fr_auto] md:items-center md:rounded-full"
+        className="frost-glass relative z-30 mt-10 grid md:sticky md:top-[calc(var(--nav-h)+0.5rem)] gap-1 rounded-3xl p-2 md:grid-cols-[1.4fr_1fr_0.8fr_auto] md:items-center md:rounded-full"
       >
         <label className="flex flex-col gap-1 px-5 py-3 md:border-r md:border-ice/10">
           <span className="label text-[10px] text-frost/60">Going to</span>

@@ -151,7 +151,14 @@ function Taj({ started, anchors, onProject }: { started: boolean; anchors: Ancho
     // slow turn so the four-sided symmetry reads as 3D, nudged by the pointer
     g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, -0.5 + Math.sin(t * 0.18) * 0.25 + s.pointer.x * 0.2, 0.04);
     g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, 0.08 - s.pointer.y * 0.06, 0.04);
-    g.position.y = -1.95 + Math.sin(t * 0.8) * 0.06;
+    // desktop: large, to the right of the headline. Portrait phones: centred and scaled to fit, in the middle band between the headline and the button.
+    // Visible half-width at the model is about 3.44 x aspect; the turning model is about 4.2 x scale wide each side.
+    const aspect = s.size.width / s.size.height;
+    const portrait = aspect < 0.9;
+    const sc = portrait ? Math.min(0.32, 0.56 * aspect) : 0.5;
+    g.scale.setScalar(sc);
+    g.position.x = portrait ? 0 : Math.min(2.05, 3.44 * aspect - 2.3);
+    g.position.y = (portrait ? -0.95 : -1.95) + Math.sin(t * 0.8) * 0.06;
     g.updateMatrixWorld();
 
     anchors.forEach((a, i) => {

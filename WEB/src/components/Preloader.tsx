@@ -55,7 +55,7 @@ export default function Preloader() {
     <div ref={root} className="pointer-events-none fixed inset-0 z-[100]" aria-label="Loading" role="status">
       <div className="absolute inset-0 flex">
         {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} data-panel className="h-full flex-1 bg-ink border-r border-ice/[0.03]" />
+          <div key={i} data-panel className="-mr-px h-full flex-1 bg-ink" />
         ))}
       </div>
       <div data-inner className="relative flex h-full flex-col items-center justify-center gap-10">
@@ -65,7 +65,7 @@ export default function Preloader() {
         </div>
         <div className="flex flex-col items-center gap-3">
           <p className="label text-frost">
-            <span data-word>AL&nbsp;SAFR</span> <span className="text-glow">✦</span>{" "}
+            <span data-word>AL-SAFAR</span> <span className="text-glow">✦</span>{" "}
             <span data-word>HOLIDAY&nbsp;SYSTEMS</span>
           </p>
           <p data-num className="font-mono text-6xl font-light tabular-nums tracking-tight">

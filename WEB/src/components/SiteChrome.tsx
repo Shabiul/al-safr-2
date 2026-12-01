@@ -269,10 +269,15 @@ export function DealToast() {
     try {
       seen = sessionStorage.getItem(TOAST_KEY) === "1";
     } catch {}
-    if (seen) return;
+    if (seen || new Date(settings.hotDealEnds).getTime() < Date.now()) return;
     const id = setTimeout(() => setShow(true), 7000);
-    return () => clearTimeout(id);
-  }, [introDone]);
+    // phones: the card covers the bottom of the screen, so it shows for a few seconds only
+    const hide = matchMedia("(max-width: 767px)").matches ? setTimeout(() => setShow(false), 15000) : undefined;
+    return () => {
+      clearTimeout(id);
+      clearTimeout(hide);
+    };
+  }, [introDone, settings.hotDealEnds]);
 
   const close = () => {
     setShow(false);
@@ -289,11 +294,11 @@ export function DealToast() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 40, scale: 0.9 }}
           transition={{ type: "spring", bounce: 0.3, duration: 0.6 }}
-          className="frost-glass fixed bottom-5 right-5 z-[70] flex w-[min(360px,calc(100vw-40px))] gap-3 overflow-hidden rounded-2xl p-3"
+          className="frost-glass fixed bottom-20 left-4 right-4 z-[70] flex gap-3 overflow-hidden rounded-2xl p-3 md:bottom-5 md:left-auto md:right-5 md:w-[360px]"
           role="status"
         >
           <span aria-hidden className="border-beam" />
-          <div className="relative size-20 shrink-0 overflow-hidden rounded-xl">
+          <div className="relative size-14 shrink-0 overflow-hidden rounded-xl md:size-20">
             <Image src={deal.image} alt="" fill sizes="80px" className="object-cover" />
           </div>
           <div className="min-w-0 flex-1 pr-5">

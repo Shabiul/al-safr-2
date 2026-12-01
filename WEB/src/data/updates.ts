@@ -64,6 +64,11 @@ export const BOOK_LINKS: BookLink[] = [
 export type BookingForms = {
   /** photo behind the whole "Book it yourself" section; empty = plain background */
   bgImage: string;
+  /** photos beside each form (cross-fading when there are several); empty list = text only */
+  trainsImages: string[];
+  flightsImages: string[];
+  hotelsImages: string[];
+  busesImages: string[];
   dummyEnabled: boolean;
   hotelEnabled: boolean;
   busEnabled: boolean;
@@ -89,6 +94,10 @@ export type BookingForms = {
 
 export const BOOKING_FORMS: BookingForms = {
   bgImage: "",
+  trainsImages: [img("1474487548417-781cb71495f3", 1200)],
+  flightsImages: [img("1436491865332-7a61a109cc05", 1200)],
+  hotelsImages: [img("1566073771259-6a8506099945", 1200)],
+  busesImages: [img("1544620347-c4fd4a3d5957", 1200)],
   dummyEnabled: true,
   hotelEnabled: true,
   busEnabled: true,

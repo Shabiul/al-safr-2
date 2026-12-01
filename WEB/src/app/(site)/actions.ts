@@ -3,6 +3,7 @@
 import { createLead } from "@/lib/crm";
 import { getContent } from "@/lib/content";
 import { promoScope, promoValid, type PromoUse } from "@/data/updates";
+import { customFor, customKey, fieldCfg } from "@/data/form-fields";
 
 /** wa = pre-written WhatsApp message the visitor can send to the team right after submitting */
 export type EnquiryState = { ok: boolean; error?: string; wa?: string };
@@ -39,27 +40,47 @@ export async function sendBooking(_: EnquiryState, f: FormData): Promise<Enquiry
   const kind = text(f, "kind", 10);
   if (kind !== "dummy" && kind !== "rail" && kind !== "hotel" && kind !== "bus")
     return { ok: false, error: "Something went wrong. Please reload and try again." };
+  const content = await getContent();
+  const cfg = fieldCfg(content.formFields);
+  const form = ({ dummy: "flights", rail: "trains", hotel: "hotels", bus: "buses" } as const)[kind];
+  const label = ({ dummy: "Flights", rail: "Trains", hotel: "Hotels", bus: "Buses" } as const)[kind];
+  const passOnly = kind === "rail" && text(f, "product", 40).startsWith("Rail Passes");
+  const roundTrip = text(f, "trip", 20) === "Round Trip";
+  /** a field the visitor actually saw: switched on in the CRM and part of the option they picked */
+  const shown = (id: string) => {
+    const c = cfg.get(id);
+    if (!c?.enabled) return null;
+    if (id === "flights.return" && !roundTrip) return null;
+    if (id === "trains.country" && !passOnly) return null;
+    if (["trains.from", "trains.to", "trains.time", "trains.popular"].includes(id) && passOnly) return null;
+    if (id === "trains.popular") return null; // optional quick picks
+    return c;
+  };
+  // required fields follow the CRM (Website content -> Form fields); steppers, coupon and phone are checked on their own
+  for (const c of cfg.values()) {
+    if (c.form !== form && c.form !== "contact") continue;
+    const s = shown(c.id);
+    if (!s?.required || ["adults", "coupon", "trip", "phone"].includes(s.name)) continue;
+    if (!text(f, s.name, 600)) return { ok: false, error: `Please fill in: ${s.label}.` };
+  }
+  const val = (id: string, name: string, max: number) => (shown(id) ? text(f, name, max) : "");
+  const name = val("contact.name", "name", 100);
+  const email = val("contact.email", "email", 200).toLowerCase();
+  if (email && !EMAIL.test(email)) return { ok: false, error: "That email doesn't look right." };
   const code = text(f, "code", 6);
   const phone = text(f, "phone", 20);
   if (!CODE.test(code) || !PHONE.test(phone)) return { ok: false, error: "Please enter a valid mobile number." };
-  const from = text(f, "from", 80);
-  const to = text(f, "to", 80);
-  const missing = kind === "dummy" || kind === "bus" ? !from || !to : kind === "hotel" ? !to : !from && !to && !text(f, "country", 80);
-  if (missing)
-    return {
-      ok: false,
-      error:
-        kind === "hotel"
-          ? "Please tell us where you want to stay."
-          : kind === "rail"
-            ? "Please add where you want to travel."
-            : "Please add where you are travelling from and to.",
-    };
-  const date = text(f, "date", 10);
-  if (!DATE.test(date)) return { ok: false, error: "Please choose a departure date." };
-  const back = text(f, "return", 10);
-  if (kind === "hotel" && !back) return { ok: false, error: "Please choose a check-out date." };
-  if (back && (!DATE.test(back) || back < date)) return { ok: false, error: "The return date must be after the departure date." };
+  const from = val(`${form}.from`, "from", 80);
+  const to = val(`${form}.to`, "to", 80);
+  const date = val(`${form}.date`, "date", 10);
+  if (date && !DATE.test(date)) return { ok: false, error: "Please choose a valid date." };
+  const back = val(`${form}.return`, "return", 10);
+  if (back && (!DATE.test(back) || (date && back < date))) return { ok: false, error: "The return / check-out date must be after the first date." };
+  const passengers = val(`${form}.passengers`, "passengers", 600)
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join(", ");
   const adults = Math.min(20, Math.max(1, Math.round(Number(f.get("adults"))) || 1));
   const others = Math.min(20, Math.max(0, Math.round(Number(f.get("seniors"))) || 0)) + Math.min(20, Math.max(0, Math.round(Number(f.get("children"))) || 0));
   const rows: [string, string][] =
@@ -68,46 +89,72 @@ export async function sendBooking(_: EnquiryState, f: FormData): Promise<Enquiry
           ["Stay in", to],
           ["Check-in", date],
           ["Check-out", back],
-          ["Hotel class", text(f, "class", 30)],
+          ["Hotel class", val("hotels.class", "class", 30)],
+          ["Rooms", val("hotels.rooms", "rooms", 2)],
+          ["Meals", val("hotels.meals", "meals", 30)],
         ]
       : kind === "bus"
         ? [
             ["From", from],
             ["To", to],
             ["Travel date", date],
+            ["Bus type", val("buses.busType", "busType", 40)],
+            ["Pickup point", val("buses.pickup", "pickup", 120)],
           ]
         : kind === "dummy"
           ? [
-              ["Trip", text(f, "trip", 20)],
+              ["Trip", val("flights.trip", "trip", 20)],
               ["From", from],
               ["To", to],
               ["Departure", date],
               ["Return", back],
-              ["Class", text(f, "class", 30)],
+              ["Class", val("flights.class", "class", 30)],
+              ["Purpose", val("flights.purpose", "purpose", 60)],
+              ["Nationality", val("flights.nationality", "nationality", 40)],
+              ["Passengers", passengers],
             ]
           : [
               ["Rail product", text(f, "product", 40)],
               ["Country", text(f, "country", 80)],
               ["From", from],
               ["To", to],
-              ["Date", `${date} ${text(f, "time", 5)}`.trim()],
-              ["Nationality", text(f, "nationality", 40)],
+              ["Date", `${date} ${val("trains.time", "time", 5)}`.trim()],
+              ["Nationality", val("trains.nationality", "nationality", 40)],
+              ["Travel class", val("trains.railClass", "railClass", 20)],
+              ["Passengers", passengers],
             ];
-  const cp = await coupon(f, { service: ({ dummy: "Flights", rail: "Trains", hotel: "Hotels", bus: "Buses" } as const)[kind] });
+  // the team's own questions for this form
+  for (const x of customFor(content.customFields, label)) {
+    let v = text(f, customKey(x), 1000);
+    if (x.type === "Checkbox") v = v ? "Yes" : "";
+    if (!v) {
+      if (x.required) return { ok: false, error: `Please fill in: ${x.label}.` };
+      continue;
+    }
+    const bad =
+      (x.type === "Number" && !Number.isFinite(Number(v))) ||
+      (x.type === "Date" && !DATE.test(v)) ||
+      (x.type === "Email" && !EMAIL.test(v)) ||
+      (x.type === "Dropdown" && !x.options.includes(v));
+    if (bad) return { ok: false, error: `Please check: ${x.label}.` };
+    rows.push([x.label, v]);
+  }
+  const cp = shown("contact.coupon") ? await coupon(f, { service: label }) : {};
   if (cp.error) return { ok: false, error: cp.error };
+  const extra = val("contact.notes", "notes", 2000);
+  if (extra) rows.push(["Special requests", extra]);
   const lead = await createLead({
-    name: { dummy: "Flight / dummy ticket request", rail: "Rail request", hotel: "Hotel request", bus: "Bus request" }[kind],
-    email: "",
+    name: name || `${label} request`,
+    email,
     phone: `${code} ${phone}`,
     source: ({ dummy: "Dummy ticket form", rail: "Rail form", hotel: "Hotel form", bus: "Bus form" } as const)[kind],
     packageSlug: null,
-    departure: date,
+    departure: date || "Flexible",
     travellers: Math.min(50, adults + others),
     notes: [...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), ...(cp.line ? [cp.line] : [])].join("\n"),
     coupon: cp.data,
   });
-  const label = { dummy: "Flights", rail: "Trains", hotel: "Hotels", bus: "Buses" }[kind];
-  return { ok: true, wa: waText(lead.id, [`Service: ${label}`, ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)]) };
+  return { ok: true, wa: waText(lead.id, [name && `Name: ${name}`, `Service: ${label}`, ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)]) };
 }
 
 /** public: the package page's enquiry form posts here and the lead lands in the CRM */

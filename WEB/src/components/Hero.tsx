@@ -8,6 +8,7 @@ import { gsap, useGSAP, SplitText, SCRAMBLE_CHARS } from "@/lib/gsap";
 import { useIntroDone } from "@/lib/intro";
 import { formatDate } from "@/data/packages";
 import { useSite } from "./ContentProvider";
+import { toTop } from "./SmoothScroll";
 import type { Anchor, Projected } from "./three/TajCloud";
 
 const TajCloud = dynamic(() => import("./three/TajCloud"), { ssr: false });
@@ -127,13 +128,13 @@ export default function Hero() {
       ))}
       </div>
 
-      <div data-content className="pointer-events-none relative z-10 mx-auto flex h-full max-w-[1500px] flex-col justify-between px-5 pb-10 md:px-11" style={{ paddingTop: "calc(var(--nav-h) + 1rem)" }}>
+      <div data-content className="pointer-events-none relative z-10 mx-auto flex h-full max-w-[1500px] flex-col justify-start px-5 pb-10 md:justify-between md:px-11" style={{ paddingTop: "calc(var(--nav-h) + 1rem)" }}>
         <div className="flex items-start justify-between gap-6">
           <div>
-            <Link href="/" className="pointer-events-auto block font-wide text-3xl font-extrabold tracking-tight md:text-4xl">
+            <Link href="/" onClick={toTop} className="pointer-events-auto hidden font-wide text-3xl font-extrabold tracking-tight md:block md:text-4xl">
               AL-SAFAR
             </Link>
-            <p className="label mt-4 text-[11px] font-semibold normal-case leading-relaxed tracking-[0.04em] text-white/85">
+            <p className="label mt-4 hidden text-[11px] font-semibold normal-case leading-relaxed tracking-[0.04em] text-white/85 md:block">
               <span data-scramble>{"// Copyright © 2026"}</span>
               <br />
               Al-Safar Holidays, Bangalore.
@@ -152,20 +153,20 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="max-w-xl">
-          <p data-scramble className="label mb-6 text-[11px] normal-case tracking-[0.06em] text-white/70">
+        <div className="flex max-w-xl flex-1 flex-col md:block md:flex-none">
+          <p data-scramble className="label mb-6 hidden text-[11px] normal-case tracking-[0.06em] text-white/70 md:block">
             {"////// Tours & holiday packages — Est. 2026"}
           </p>
-          <h1 data-title className="font-wide text-[13vw] font-extrabold uppercase leading-[0.9] tracking-[-0.03em] md:text-[5.6vw]">
+          <h1 data-title className="font-wide text-[10.5vw] font-extrabold uppercase leading-[0.9] tracking-[-0.03em] md:text-[5.6vw]">
             <span data-line className="block">Journeys</span>
             <span data-line className="block">worth</span>
             <span data-line className="block text-[#9fd3ff]">taking.</span>
           </h1>
-          <p data-fade className="mt-7 max-w-md text-base leading-relaxed text-white/85 md:text-lg">
+          <p data-fade className="mt-7 hidden max-w-md text-base leading-relaxed text-white/85 md:block md:text-lg">
             {packages.length} complete tours across {new Set(packages.map((p) => p.country)).size} countries — every trip leaves with its flights, stays, guides
             and transfers booked, and someone on call until you&apos;re home.
           </p>
-          <div data-fade className="pointer-events-auto mt-8 flex flex-wrap gap-3">
+          <div data-fade className="pointer-events-auto mt-auto flex flex-col items-start gap-3 md:mt-8 md:flex-row md:flex-wrap">
             <Link href="/packages" className="label group flex items-center gap-3 bg-white px-6 py-4 text-[12px] font-semibold text-[#1d242c] transition-colors hover:bg-[#9fd3ff]">
               Find a tour <span className="transition-transform group-hover:translate-x-1">→</span>
             </Link>
@@ -175,14 +176,14 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="flex items-end justify-between gap-6">
+        <div className="hidden items-end justify-between gap-6 md:flex">
           <p data-fade className="label border-b border-white/40 pb-3 text-[11px] font-semibold normal-case leading-relaxed tracking-[0.04em]">
             Scroll down to
             <br />
             discover.
           </p>
           <div data-fade className="hidden text-right md:block">
-            <p className="label text-[11px] normal-case tracking-[0.04em] text-white/70">25.2048°N 55.2708°E</p>
+            <p className="label text-[11px] normal-case tracking-[0.04em] text-white/70">12.9716°N 77.5946°E</p>
             <p className="label mt-1 text-[11px] normal-case tracking-[0.04em] text-white/70">
               Bangalore desk · <Clock /> IST · next departure {formatDate(nextDeparture)}
             </p>

@@ -208,7 +208,7 @@ export function PhotoWall() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--ink)_92%,transparent)_0%,color-mix(in_srgb,var(--ink)_60%,transparent)_35%,transparent_70%)]" />
       <div data-wall-text className="pointer-events-none sticky top-0 flex h-screen flex-col items-center justify-center px-6 text-center">
         <p className="label mb-6 text-glow">[ ◎ ] The collection</p>
-        <p className="font-wide text-6xl font-extrabold uppercase leading-[0.9] tracking-[-0.03em] md:text-8xl">
+        <p className="font-wide text-[9vw] font-extrabold uppercase leading-[0.9] tracking-[-0.03em] sm:text-6xl md:text-8xl">
           {packages.length} journeys.
           <br />
           <span className="text-glow">{countries} countries.</span>

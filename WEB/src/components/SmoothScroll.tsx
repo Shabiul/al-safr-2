@@ -17,6 +17,15 @@ export const navBottom = () => document.querySelector("header")?.getBoundingClie
 export const scrollToEl = (el: HTMLElement, offset = 0, onComplete?: () => void) => instance?.scrollTo(el, { offset, duration: 1.4, onComplete });
 
 /** jump straight there, no animation (used to correct a landing spot after the layout moved) */
+/** the logo's click on the home page: glide back to the hero and drop any #… from the address */
+export const toTop = (e: { preventDefault: () => void }) => {
+  if (location.pathname !== "/") return;
+  e.preventDefault();
+  history.replaceState(history.state, "", "/");
+  if (instance) instance.scrollTo(0, { duration: 1.4 });
+  else window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
 export const snapToEl = (el: HTMLElement, offset = 0) => instance?.scrollTo(el, { offset, immediate: true, force: true });
 
 export default function SmoothScroll() {

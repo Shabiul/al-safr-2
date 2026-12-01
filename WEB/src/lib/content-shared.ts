@@ -3,6 +3,7 @@
 import { featured as defaultFeatured, packages as defaultPackages, type Package } from "@/data/packages";
 import { ALERTS, BOOKING_FORMS, BOOK_LINKS, EVENTS, HOT_DEAL_ENDS, NEWS, NOTIFICATIONS, PROMOS, type Alert, type BookingForms, type BookLink, type Event, type News, type Note, type Promo } from "@/data/updates";
 import { DEFAULT_PREFS, type Prefs } from "./theme-boot";
+import { FORM_FIELDS, type BuiltinField, type CustomField } from "@/data/form-fields";
 import { img } from "@/data/img";
 
 export type Settings = { heroImage: string; hotDealEnds: string; featured: string[]; whatsapp?: string };
@@ -16,6 +17,8 @@ export type Content = {
   events: Event[];
   forms: BookingForms;
   bookLinks: BookLink[];
+  formFields: BuiltinField[];
+  customFields: CustomField[];
   display: Prefs;
   settings: Settings;
 };
@@ -29,15 +32,19 @@ export const DEFAULT_CONTENT: Content = {
   events: EVENTS,
   forms: BOOKING_FORMS,
   bookLinks: BOOK_LINKS,
+  formFields: FORM_FIELDS,
+  customFields: [],
   display: DEFAULT_PREFS,
   settings: { heroImage: img("1514958566123-9ec36678c8c6", 2400), hotDealEnds: HOT_DEAL_ENDS, featured: defaultFeatured.map((p) => p.slug) },
 };
 
 /** content plus the lists the site derives from it */
 export function derive(c: Content) {
-  const { packages } = c;
+  // the whole public site works from this list, so a package switched off in the CRM disappears everywhere at once
+  const packages = c.packages.filter((p) => p.enabled !== false);
   return {
     ...c,
+    packages,
     categories: ["All", ...new Set(packages.map((p) => p.category))] as string[],
     deals: packages.filter((p) => p.was),
     featured: c.settings.featured.map((s) => packages.find((p) => p.slug === s)).filter((p): p is Package => !!p),

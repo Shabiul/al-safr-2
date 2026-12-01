@@ -5,7 +5,7 @@ import { promoScope, promoValid, type PromoUse } from "@/data/updates";
 import { useSite } from "./ContentProvider";
 
 /** coupon / discount code box: checks the code against the promo codes managed in the CRM as the visitor types; the server checks again on submit */
-export default function Coupon({ use }: { use: PromoUse }) {
+export default function Coupon({ use, label = "Coupon / discount code (optional)", placeholder = "e.g. EARLY27" }: { use: PromoUse; label?: string; placeholder?: string }) {
   const { promos, packages, forms } = useSite();
   const [code, setCode] = useState("");
   const [hit, setHit] = useState<{ ok: boolean; text: string } | null>(null);
@@ -24,8 +24,8 @@ export default function Coupon({ use }: { use: PromoUse }) {
   return (
     <div>
       <label className="block">
-        <span className="mb-1.5 block text-xs font-medium text-ice/60">Coupon / discount code (optional)</span>
-        <input name="coupon" value={code} onChange={(e) => check(e.target.value)} placeholder="e.g. EARLY27" autoComplete="off" spellCheck={false} className="field uppercase placeholder:normal-case" />
+        <span className="mb-1.5 block text-xs font-medium text-ice/60">{label}</span>
+        <input name="coupon" value={code} onChange={(e) => check(e.target.value)} placeholder={placeholder} autoComplete="off" spellCheck={false} className="field uppercase placeholder:normal-case" />
       </label>
       {hit && (
         <p role="status" className={`mt-1.5 text-xs ${hit.ok ? "text-[#1fa77a]" : "text-sand"}`}>

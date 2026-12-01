@@ -51,15 +51,15 @@ export function Styles() {
             href={`/packages?cat=${st.name}`}
             data-style
             data-cursor="Browse"
-            className={`group relative overflow-hidden rounded-[28px] border border-ice/10 transition-[flex-grow] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] lg:aspect-auto lg:h-full lg:flex-1 lg:hover:flex-[3.2] ${i === 0 ? "aspect-[4/5] sm:col-span-2 sm:aspect-[16/10]" : "aspect-[4/5]"}`}
+            className={`group relative overflow-hidden rounded-[28px] border border-ice/10 transition-[flex-grow] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] lg:aspect-auto lg:h-full lg:flex-1 lg:hover:flex-[3.2] ${i === 0 ? "aspect-[16/10] sm:col-span-2" : "aspect-[16/10] sm:aspect-[4/5]"}`}
           >
-            <Image src={st.image} alt="" fill sizes="(max-width: 1024px) 50vw, 20vw" className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-110" />
+            <Image src={st.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 40vw" className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-110" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">
               <p className="label text-glow">
                 {st.count} {st.count === 1 ? "tour" : "tours"}
               </p>
-              <p className="mt-1 font-serif text-4xl italic">{st.name}</p>
+              <p className="mt-1 font-serif text-3xl italic sm:text-4xl">{st.name}</p>
               <ul className="grid max-h-0 overflow-hidden text-sm text-ice/75 opacity-0 transition-all duration-700 group-hover:mt-3 group-hover:max-h-32 group-hover:opacity-100">
                 {st.picks.map((t) => (
                   <li key={t} className="whitespace-nowrap">
@@ -268,10 +268,10 @@ export function Included() {
         ))}
       </div>
 
-      <div className="mt-20 grid grid-cols-2 gap-10 lg:grid-cols-4">
+      <div className="mt-20 grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-10 lg:grid-cols-4">
         {stats.map(([n, suffix, label]) => (
-          <div key={label} className="border-l border-glow/40 pl-5">
-            <p className="text-5xl font-light tracking-tight md:text-6xl">
+          <div key={label} className="min-w-0 border-l border-glow/40 pl-4 sm:pl-5">
+            <p className="text-4xl font-light tracking-tight sm:text-5xl md:text-6xl">
               <span data-count={n}>0</span>
               <span className="text-glow">{suffix}</span>
             </p>
