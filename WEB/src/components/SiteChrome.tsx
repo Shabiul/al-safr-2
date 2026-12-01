@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
@@ -85,7 +85,7 @@ export function AlertBar() {
 
   // the bar's height feeds the fixed nav and the hero so nothing sits underneath it
   useLayoutEffect(() => {
-    document.documentElement.style.setProperty("--bar-h", closed ? "0px" : "36px");
+    document.documentElement.style.setProperty("--bar-h", closed ? "0px" : "54px");
   }, [closed]);
 
   const close = () => {
@@ -110,17 +110,17 @@ export function AlertBar() {
     <AnimatePresence>
       {!closed && (
         <motion.div
-          initial={{ y: -36 }}
+          initial={{ y: -54 }}
           animate={{ y: 0 }}
-          exit={{ y: -36 }}
+          exit={{ y: -54 }}
           transition={{ duration: 0.4 }}
-          className="fixed inset-x-0 top-0 z-[58] flex h-9 items-center justify-between gap-4 overflow-hidden bg-ice px-4 text-[12px] text-ink md:px-10"
+          className="fixed inset-x-0 top-0 z-[58] flex h-[54px] items-center justify-between gap-4 overflow-hidden bg-ice px-4 text-[14px] text-ink md:px-10"
           role="region"
           aria-label="Announcements"
         >
           {/* two copies side by side; the track slides left by exactly one copy, so the loop is seamless */}
-          <div className="relative h-9 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)]">
-            <div className="marquee flex h-9 w-max items-center hover:[animation-play-state:paused]" style={{ "--speed": `${Math.max(30, ALERTS.length * 9)}s` } as React.CSSProperties}>
+          <div className="relative h-[54px] flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)]">
+            <div className="marquee flex h-[54px] w-max items-center hover:[animation-play-state:paused]" style={{ "--speed": `${Math.max(30, ALERTS.length * 9)}s` } as React.CSSProperties}>
               <div className="flex items-center">{ALERTS.map(item)}</div>
               <div className="flex items-center" aria-hidden>
                 {ALERTS.map(item)}
@@ -174,6 +174,7 @@ const ICON = { price: "↓", departure: "✈", event: "✦", news: "◉" };
 export function NotificationBell() {
   const { notifications: NOTIFICATIONS } = useSite();
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const readRaw = useSyncExternalStore(readStore.subscribe, readStore.get, () => "");
   const read = new Set(readRaw.split(",").filter(Boolean));
   const unread = NOTIFICATIONS.filter((n) => !read.has(n.id)).length;
@@ -182,15 +183,21 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // a tap or click anywhere outside the bell and its panel closes it
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
     window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    document.addEventListener("pointerdown", away);
+    return () => {
+      window.removeEventListener("keydown", esc);
+      document.removeEventListener("pointerdown", away);
+    };
   }, [open]);
 
   const markAll = () => readStore.set(NOTIFICATIONS.map((n) => n.id).join(","));
   const markOne = (id: string) => readStore.set([...read, id].join(","));
 
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}

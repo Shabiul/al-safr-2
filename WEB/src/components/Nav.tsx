@@ -91,7 +91,15 @@ export default function Nav() {
         {/* page-coloured fade behind the floating pill, so content scrolling up never shows in the gap above it */}
         <div aria-hidden className={`pointer-events-none absolute inset-x-0 -top-px h-[calc(100%+12px)] bg-[linear-gradient(to_bottom,var(--page-bg,var(--ink))_55%,transparent)] transition-opacity duration-500 ${scrolled ? "opacity-100" : "opacity-0"}`} />
         <nav className="frost-glass nav-glass relative mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-full py-2 pl-5 pr-2">
-          <Link href="/" onClick={toTop} className="flex shrink-0 items-center gap-3" data-cursor="Home">
+          <Link
+            href="/"
+            onClick={(e) => {
+              setOpen(false); // an open phone menu closes, then the page goes back to the landing section
+              toTop(e);
+            }}
+            className="flex shrink-0 items-center gap-3"
+            data-cursor="Home"
+          >
             <span className="relative size-6 rotate-45 border border-glow">
               <span className="absolute inset-1 bg-glow/60" />
             </span>

@@ -2,7 +2,7 @@
 
 import { createLead } from "@/lib/crm";
 import { getContent } from "@/lib/content";
-import { promoScope, promoValid, type PromoUse } from "@/data/updates";
+import { BOOKING_FORMS, promoScope, promoValid, type PromoUse } from "@/data/updates";
 import { customFor, customKey, fieldCfg } from "@/data/form-fields";
 
 /** wa = pre-written WhatsApp message the visitor can send to the team right after submitting */
@@ -141,6 +141,11 @@ export async function sendBooking(_: EnquiryState, f: FormData): Promise<Enquiry
   }
   const cp = shown("contact.coupon") ? await coupon(f, { service: label }) : {};
   if (cp.error) return { ok: false, error: cp.error };
+  const cur = val("contact.currency", "currency", 20);
+  if (cur) {
+    if (!{ ...BOOKING_FORMS, ...content.forms }.currencies.includes(cur)) return { ok: false, error: "Please choose a valid quotation currency." };
+    rows.push(["Quotation currency", cur]);
+  }
   const extra = val("contact.notes", "notes", 2000);
   if (extra) rows.push(["Special requests", extra]);
   const lead = await createLead({

@@ -41,14 +41,14 @@ export default function PackageCard({ p, index, className = "" }: { p: Package; 
         ref={ref}
         href={`/packages/${p.slug}`}
         data-cursor="View"
-        className="group relative block aspect-[3/4] overflow-hidden rounded-[28px] border border-ice/10 bg-night [transform-style:preserve-3d]"
+        className="group relative block aspect-[3/4] overflow-hidden rounded-2xl border border-ice/10 bg-night [transform-style:preserve-3d]"
       >
         <div data-parallax className="absolute inset-[-8%]">
           <Image
             src={p.image}
             alt={`${p.place}, ${p.country}`}
             fill
-            sizes="(max-width: 768px) 85vw, 420px"
+            sizes="(max-width: 640px) 50vw, 240px"
             className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-110"
           />
         </div>
@@ -58,33 +58,31 @@ export default function PackageCard({ p, index, className = "" }: { p: Package; 
           style={{ background: "radial-gradient(circle at var(--gx,50%) var(--gy,50%), rgba(255,255,255,.55), transparent 45%)" }}
         />
 
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 [transform:translateZ(40px)]">
-          <span className="label rounded-full bg-ink/50 px-3 py-1.5 text-ice backdrop-blur">{p.category}</span>
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-1 p-2.5 [transform:translateZ(40px)]">
+          <span className="label truncate rounded-full bg-ink/50 px-2 py-1 text-[8px] text-ice backdrop-blur">{p.category}</span>
           {p.was ? (
-            <span className="label rounded-full bg-sand px-3 py-1.5 text-ink">Save ${(p.was - p.price).toLocaleString("en-US")}</span>
+            <span className="label shrink-0 rounded-full bg-sand px-2 py-1 text-[8px] text-ink">Save ${(p.was - p.price).toLocaleString("en-US")}</span>
           ) : (
-            <span className="label text-ice/70">{String(index + 1).padStart(2, "0")}</span>
+            <span className="label text-[8px] text-ice/70">{String(index + 1).padStart(2, "0")}</span>
           )}
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 p-6 [transform:translateZ(60px)]">
-          <p className="label mb-2 text-glow">
+        <div className="absolute inset-x-0 bottom-0 p-3 [transform:translateZ(60px)]">
+          <p className="label mb-1 truncate text-[8px] text-glow">
             {p.country} · {durationLabel(p)}
           </p>
-          <h3 className="text-3xl font-semibold leading-none tracking-tight">{p.title}</h3>
-          <p className="mt-3 line-clamp-2 text-sm text-ice/65">{p.tagline}</p>
-          <p className="mt-3 text-xs text-ice/50">
-            {p.tourStyle} · Next departure {formatDate(p.departures[0])}
-          </p>
-          <div className="mt-5 flex items-end justify-between border-t border-ice/15 pt-4">
+          <h3 className="text-base font-semibold leading-tight tracking-tight">{p.title}</h3>
+          <p className="mt-1.5 line-clamp-2 hidden text-[11px] text-ice/65 sm:block">{p.tagline}</p>
+          <p className="mt-1.5 truncate text-[10px] text-ice/50">Next {formatDate(p.departures[0])}</p>
+          <div className="mt-2 flex items-end justify-between border-t border-ice/15 pt-2">
             <div>
-              <p className="label text-frost/60">From</p>
-              <p className="text-2xl font-light">
-                {p.was && <span className="mr-2 text-base text-ice/40 line-through">${p.was.toLocaleString("en-US")}</span>}${p.price.toLocaleString("en-US")}
-                <span className="text-sm text-ice/50"> /person</span>
+              <p className="label text-[8px] text-frost/60">From</p>
+              <p className="text-base font-light">
+                {p.was && <span className="mr-1 text-[10px] text-ice/40 line-through">${p.was.toLocaleString("en-US")}</span>}${p.price.toLocaleString("en-US")}
+                <span className="text-[10px] text-ice/50"> /pp</span>
               </p>
             </div>
-            <span className="flex size-11 items-center justify-center rounded-full border border-ice/30 transition-all duration-500 group-hover:rotate-45 group-hover:border-glow group-hover:bg-glow group-hover:text-ink">
+            <span className="flex size-7 items-center justify-center rounded-full border text-xs border-ice/30 transition-all duration-500 group-hover:rotate-45 group-hover:border-glow group-hover:bg-glow group-hover:text-ink">
               ↗
             </span>
           </div>

@@ -350,6 +350,7 @@ function Extra({ form, section }: { form: FormLabel; section: CustomField["secti
 function Contact({ form }: { form: FormLabel }) {
   const F = useFields();
   const phone = F("contact.phone")!;
+  const currencies = { ...BOOKING_FORMS, ...useSite().forms }.currencies;
   return (
     <fieldset className="space-y-3 border-t border-ice/10 pt-4">
       <legend className="mb-1 text-sm font-semibold">Your details</legend>
@@ -371,6 +372,7 @@ function Contact({ form }: { form: FormLabel }) {
           <input name="phone" type="tel" inputMode="tel" required placeholder={phone.placeholder} autoComplete="tel-national" className="field" />
         </Label>
       </div>
+      <Fld c={F("contact.currency")}>{(c) => <Choice name="currency" options={currencies.length ? currencies : ["INR (₹)"]} c={c} />}</Fld>
       <Fld c={F("contact.notes")}>{(c) => <textarea name="notes" rows={2} required={c.required} placeholder={c.placeholder} className="field resize-none" />}</Fld>
       <Extra form={form} section="Your details" />
     </fieldset>

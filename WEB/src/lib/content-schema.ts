@@ -163,6 +163,7 @@ export const COLLECTIONS: { key: CollectionKey; title: string; sub: string; sing
       { key: "railNotice", label: "Nationality notice", type: "textarea", hint: "shown under Nationality or Residency" },
       { key: "railCountries", label: "Global rail: popular countries", type: "lines", hint: "one per line: Country | 2-letter code, e.g. Japan | jp" },
       { key: "railPassCountries", label: "Rail passes: countries to visit", type: "lines", hint: "one per line: Country | 2-letter code" },
+      { key: "currencies", label: "Quotation currencies", type: "lines", hint: "one per line; the first is pre-selected, e.g. INR (₹)" },
       { key: "nationalities", label: "Nationality list", type: "lines", hint: "one per line" },
     ],
   },

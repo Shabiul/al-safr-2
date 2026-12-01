@@ -44,7 +44,7 @@ export function Styles() {
         </div>
         <p className="max-w-sm text-ice/60">Every tour is a complete package — pick the mood, we handle the flights, rooms, guides and transfers.</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:flex lg:h-[540px] lg:gap-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:flex lg:h-[clamp(300px,calc(100svh-var(--nav-h)-10rem),540px)] lg:gap-3">
         {styles.map((st, i) => (
           <Link
             key={st.name}
@@ -95,11 +95,11 @@ export function Deals() {
   );
   const was = (p: (typeof deals)[number]) => p.was ?? p.price;
   return (
-    <section ref={root} id="deals" className="mx-auto max-w-7xl px-5 py-28 md:px-10">
-      <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+    <section ref={root} id="deals" className="mx-auto max-w-7xl px-5 py-16 md:px-10 lg:py-10">
+      <div className="mb-6 flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
-          <Scramble className="label mb-4 block text-glow">[ 03 ] Hot deals</Scramble>
-          <Reveal as="h2" type="words" className="text-5xl font-semibold leading-[0.9] tracking-tight md:text-7xl">
+          <Scramble className="label mb-2 block text-glow">[ 03 ] Hot deals</Scramble>
+          <Reveal as="h2" type="words" className="text-4xl font-semibold leading-[0.95] tracking-tight md:text-5xl">
             Same journeys, sharper prices.
           </Reveal>
         </div>
@@ -108,22 +108,22 @@ export function Deals() {
           <Countdown to={settings.hotDealEnds} />
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Link href={`/packages/${lead.slug}`} data-deal data-cursor="View" className="group relative block min-h-[480px] overflow-hidden rounded-[32px] border border-ice/10">
+      <div className="grid gap-4 lg:h-[clamp(340px,calc(100svh-var(--nav-h)-13rem),560px)] lg:grid-cols-[1.4fr_1fr]">
+        <Link href={`/packages/${lead.slug}`} data-deal data-cursor="View" className="group relative block min-h-[320px] overflow-hidden rounded-[28px] lg:min-h-0 border border-ice/10">
           <span aria-hidden className="border-beam" />
           <div data-deal-img className="absolute inset-0">
             <Image src={lead.image} alt={`${lead.place}, ${lead.country}`} fill sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover" />
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
           <span className="label absolute left-6 top-6 rounded-full bg-sand px-3 py-1.5 text-ink">Save {money(was(lead) - lead.price)} pp</span>
-          <div className="absolute inset-x-0 bottom-0 p-7">
+          <div className="absolute inset-x-0 bottom-0 p-5">
             <p className="label text-glow">
               {lead.country} · {lead.days} days · {lead.tourStyle}
             </p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight md:text-5xl">{lead.title}</p>
-            <p className="mt-2 max-w-md text-ice/70">{lead.tagline}</p>
-            <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-              <p className="text-3xl font-light">
+            <p className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">{lead.title}</p>
+            <p className="mt-1 hidden max-w-md text-sm text-ice/70 sm:block">{lead.tagline}</p>
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+              <p className="text-2xl font-light">
                 <span className="mr-3 text-lg text-ice/40 line-through">{money(was(lead))}</span>
                 {money(lead.price)}
                 <span className="text-sm text-ice/50"> /person</span>
@@ -138,35 +138,35 @@ export function Deals() {
             </div>
           </div>
         </Link>
-        <div className="grid gap-6">
-          {rest.map((p) => (
+        <div className="grid gap-3 lg:min-h-0 lg:auto-rows-fr">
+          {rest.slice(0, 2).map((p) => (
             <Link
               key={p.slug}
               href={`/packages/${p.slug}`}
               data-deal
               data-cursor="View"
-              className="group relative grid grid-cols-[120px_1fr] gap-5 overflow-hidden rounded-[28px] border border-ice/10 bg-night p-3 transition-colors hover:border-glow/40 sm:grid-cols-[160px_1fr]"
+              className="group relative grid min-h-0 grid-cols-[96px_1fr] gap-4 overflow-hidden rounded-3xl border border-ice/10 bg-night p-2.5 transition-colors hover:border-glow/40 sm:grid-cols-[130px_1fr]"
             >
               <span aria-hidden className="border-beam [animation-delay:-2s]" />
               <div className="relative overflow-hidden rounded-[20px]">
                 <Image src={p.image} alt={`${p.place}, ${p.country}`} fill sizes="160px" className="object-cover transition-transform duration-700 group-hover:scale-110" />
               </div>
-              <div className="py-3 pr-3">
-                <span className="label rounded-full bg-sand/15 px-2.5 py-1 text-sand">Save {money(was(p) - p.price)}</span>
-                <p className="mt-3 text-2xl font-semibold leading-tight">{p.title}</p>
+              <div className="min-w-0 py-1 pr-2">
+                <span className="label rounded-full bg-sand/15 px-2 py-0.5 text-[10px] text-sand">Save {money(was(p) - p.price)}</span>
+                <p className="mt-1.5 truncate text-lg font-semibold leading-tight">{p.title}</p>
                 <p className="label mt-1 text-frost/60">
                   {p.country} · {p.days} days
                 </p>
-                <p className="mt-4 text-xl font-light">
+                <p className="mt-2 text-lg font-light">
                   <span className="mr-2 text-sm text-ice/40 line-through">{money(was(p))}</span>
                   {money(p.price)}
                 </p>
-                <p className="mt-1 text-xs text-ice/50">Next departure {formatDate(p.departures[0])}</p>
+                <p className="mt-0.5 truncate text-xs text-ice/50">Next {formatDate(p.departures[0])}</p>
               </div>
             </Link>
           ))}
-          <div data-deal className="flex items-center justify-between gap-4 rounded-[28px] border border-dashed border-ice/15 p-6">
-            <p className="max-w-[16rem] text-sm text-ice/60">Prices are per person sharing. Flights are included where the package says so.</p>
+          <div data-deal className="flex items-center justify-between gap-4 rounded-3xl border border-dashed border-ice/15 px-5 py-3">
+            <p className="max-w-[16rem] text-xs text-ice/60">Prices are per person sharing. Flights are included where the package says so.</p>
             <Button href="/packages" variant="ghost">
               All tours
             </Button>

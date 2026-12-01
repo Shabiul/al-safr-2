@@ -121,7 +121,7 @@ export function DepartureBoard() {
         <p className="max-w-sm text-ice/60">Every upcoming group departure across all {packages.length} tours, refreshed as the dates come round.</p>
       </div>
 
-      <div className="overflow-x-auto rounded-[28px] bg-[#0d1622] p-5 text-[#f5c46b] shadow-[0_30px_80px_-30px_rgba(11,26,43,.6)] md:p-8" data-lenis-prevent>
+      <div className="overflow-x-auto overflow-y-hidden overscroll-y-auto rounded-[28px] bg-[#0d1622] p-5 text-[#f5c46b] shadow-[0_30px_80px_-30px_rgba(11,26,43,.6)] md:p-8">
         <div className="mb-5 flex items-center justify-between font-mono text-xs tracking-[0.25em] text-white/60">
           <span>✈ DEPARTURES · AL-SAFAR BLR</span>
           <span className="tabular-nums">{clock} IST</span>

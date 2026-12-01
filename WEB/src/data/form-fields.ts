@@ -61,6 +61,7 @@ export const FIELD_DEFS: Def[] = [
   d("contact", "email", "email", "Email", "you@example.com", true),
   // the team needs a number to answer every request, so this one can be renamed but never switched off
   d("contact", "phone", "phone", "Mobile no", "Mobile no", true, true),
+  d("contact", "currency", "currency", "Quotation currency", "", true),
   d("contact", "notes", "notes", "Special requests", "Preferred airline, timings, seats, anything else"),
   d("contact", "coupon", "coupon", "Coupon / discount code", "e.g. EARLY27"),
 ];

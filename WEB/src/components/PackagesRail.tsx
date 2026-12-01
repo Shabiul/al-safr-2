@@ -49,7 +49,7 @@ export default function PackagesRail() {
         ))}
       </div>
 
-      <motion.div layout className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.div layout className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-6">
         <AnimatePresence mode="popLayout">
           {list.map((p, i) => (
             <motion.div
@@ -59,7 +59,7 @@ export default function PackagesRail() {
               whileInView={{ opacity: 1, y: 0, rotate: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               exit={{ opacity: 0, scale: 0.9, filter: "blur(6px)" }}
-              transition={{ type: "spring", bounce: 0.18, duration: 0.8, delay: (i % 3) * 0.08 }}
+              transition={{ type: "spring", bounce: 0.18, duration: 0.8, delay: (i % 6) * 0.05 }}
             >
               <PackageCard p={p} index={featured.indexOf(p)} />
             </motion.div>

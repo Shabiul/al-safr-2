@@ -90,6 +90,8 @@ export type BookingForms = {
   /** "Country | iso2" per line: the "Country to Visit" list under Rail Passes */
   railPassCountries: string[];
   nationalities: string[];
+  /** choices for "Quotation currency" in every request form */
+  currencies: string[];
 };
 
 export const BOOKING_FORMS: BookingForms = {
@@ -114,6 +116,7 @@ export const BOOKING_FORMS: BookingForms = {
   railNotice: "Select your country of residence as nationality; booking with the wrong residency or nationality may lead to supplement charges to be paid directly to the rail operator by the guest.",
   railCountries: ["Saudi Arabia | sa", "Japan | jp", "Malaysia | my", "South Korea | kr", "Canada | ca", "United States | us", "Qatar | qa"],
   railPassCountries: ["Switzerland | ch", "France | fr", "Italy | it", "Germany | de", "Spain | es", "Austria | at", "Netherlands | nl", "Eurail Global Pass | eu"],
+  currencies: ["INR (₹)", "USD ($)", "AED (د.إ)", "EUR (€)", "GBP (£)", "SAR (﷼)", "QAR (ر.ق)", "SGD ($)"],
   nationalities: ["Indian", "Emirati", "Pakistani", "Bangladeshi", "Filipino", "Sri Lankan", "Nepali", "British", "American", "Other"],
 };
 
