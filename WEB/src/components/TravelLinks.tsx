@@ -25,6 +25,14 @@ const CODES = [
   ["+1", "USA / Canada"],
 ];
 
+/** hint for "Special requests" on each form; used while the CRM still has the stock hint, so a hint edited in the CRM wins everywhere */
+const NOTES_HINT: Record<FormLabel, string> = {
+  Flights: "Preferred airline, timings, seat or baggage needs",
+  Trains: "Preferred train, seat type, luggage or accessibility needs",
+  Hotels: "Bed type, floor, early check-in, dietary needs",
+  Buses: "Seat preference, boarding point, luggage or any special help",
+};
+
 const PURPOSES = ["Visa application", "Onward / return travel proof", "Visa extension", "Passport renewal", "Actual travel", "Other"];
 const RAIL_CLASSES = ["Any", "1st class", "2nd class"];
 const ROOMS = ["1", "2", "3", "4", "5", "6"];
@@ -373,7 +381,7 @@ function Contact({ form }: { form: FormLabel }) {
         </Label>
       </div>
       <Fld c={F("contact.currency")}>{(c) => <Choice name="currency" options={currencies.length ? currencies : ["INR (₹)"]} c={c} />}</Fld>
-      <Fld c={F("contact.notes")}>{(c) => <textarea name="notes" rows={2} required={c.required} placeholder={c.placeholder} className="field resize-none" />}</Fld>
+      <Fld c={F("contact.notes")}>{(c) => <textarea name="notes" rows={2} required={c.required} placeholder={c.placeholder === "Tell us anything else we should know" || c.placeholder === "Preferred airline, timings, seats, anything else" ? NOTES_HINT[form] : c.placeholder} className="field resize-none" />}</Fld>
       <Extra form={form} section="Your details" />
     </fieldset>
   );
@@ -449,7 +457,7 @@ function DummyTicket({ f }: { f: Forms }) {
       )}
 
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
-        <BookingForm kind="dummy" cta="Book" done="Our team will contact you on the number you gave, usually within 30 minutes.">
+        <BookingForm kind="dummy" cta={f.flightsCta} done="Our team will contact you on the number you gave, usually within 30 minutes.">
           <input type="hidden" name="trip" value={trip} />
           {tripOn && <Pills value={trip} options={["One Way", "Round Trip"]} onChange={setTrip} />}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -534,7 +542,7 @@ function Rail({ f }: { f: Forms }) {
       <BookingForm
         key={p}
         kind="rail"
-        cta={p === 1 ? "Let's find passes →" : "Search trains →"}
+        cta={p === 1 ? f.trainsPassCta : f.trainsCta}
         done="Our rail desk will send you options and prices on the number you gave."
       >
         <input type="hidden" name="product" value={PRODUCTS[p][0]} />
@@ -609,7 +617,7 @@ function Hotel({ f }: { f: Forms }) {
         </div>
       )}
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
-        <BookingForm kind="hotel" cta="Request hotel options" done="Our team will send hotel options and prices on the number you gave.">
+        <BookingForm kind="hotel" cta={f.hotelsCta} done="Our team will send hotel options and prices on the number you gave.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Fld c={F("hotels.to")} className="sm:col-span-2">
               {(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}
@@ -649,7 +657,7 @@ function Bus({ f }: { f: Forms }) {
         </div>
       )}
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
-        <BookingForm kind="bus" cta="Request bus seats" done="Our team will confirm bus options and fares on the number you gave.">
+        <BookingForm kind="bus" cta={f.busesCta} done="Our team will confirm bus options and fares on the number you gave.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Fld c={F("buses.from")}>{(c) => <input name="from" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
             <Fld c={F("buses.to")}>{(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>

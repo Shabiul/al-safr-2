@@ -7,7 +7,13 @@ import { DEFAULT_CONTENT, derive, type Content } from "./content-shared";
 
 async function read(): Promise<Content> {
   const rows = await sql<{ key: keyof Content; value: unknown }[]>`select key, value from alsafr.content`;
-  return { ...DEFAULT_CONTENT, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+  const out: Record<string, unknown> = { ...DEFAULT_CONTENT };
+  for (const r of rows) {
+    const d = out[r.key];
+    // one-object sections (forms, settings, display): fields added after the last save fall back to their defaults
+    out[r.key] = d && !Array.isArray(d) && typeof d === "object" && r.value && !Array.isArray(r.value) && typeof r.value === "object" ? { ...d, ...r.value } : r.value;
+  }
+  return out as Content;
 }
 
 export async function getContent(): Promise<Content> {
