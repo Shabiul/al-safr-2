@@ -332,8 +332,9 @@ export function DealToast() {
 export function PromoCodes() {
   const site = useSite();
   const { packages } = site;
-  // what the CRM allows to be listed: section switched on, code active and visible
-  const PROMOS = site.forms?.showPromoSection === false ? [] : site.promos.filter((p) => p.active !== false && p.visible !== false);
+  const now = useNow(); // null on the server, so the list is the same on first paint; expired codes drop out once the clock is known
+  // what the CRM allows to be listed: section switched on, code active, visible and not yet ended
+  const PROMOS = site.forms?.showPromoSection === false ? [] : site.promos.filter((p) => p.active !== false && p.visible !== false && !(now && p.endsAt && new Date(p.endsAt).getTime() < now));
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (code: string) => {
     try {
@@ -344,41 +345,32 @@ export function PromoCodes() {
   };
   if (!PROMOS.length) return null;
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-24 md:px-10">
-      <p className="label mb-5 text-glow">[ % ] Discount codes</p>
-      <div className="grid gap-4 md:grid-cols-3">
+    <section className="mx-auto max-w-7xl px-5 pb-12 md:px-10 lg:pb-8">
+      <p className="label mb-3 text-glow">[ % ] Discount codes</p>
+      <div className="grid gap-3 md:grid-cols-3">
         {PROMOS.map((p, i) => (
           <motion.div
             key={p.code}
-            initial={{ opacity: 0, y: 40 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            transition={{ delay: i * 0.1, duration: 0.6 }}
-            className="relative overflow-hidden rounded-3xl border border-dashed border-ice/25 bg-night p-6"
+            transition={{ delay: i * 0.06, duration: 0.5 }}
+            className="rounded-2xl border border-dashed border-ice/25 bg-night p-4"
           >
-            <span aria-hidden className="border-beam" style={{ animationDelay: `${-i * 1.3}s` }} />
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-3xl font-semibold text-sand">{p.off}</p>
-                <p className="mt-1 font-semibold">{p.title}</p>
-                <p className="text-sm text-ice/60">{p.detail}</p>
-                <p className="mt-2 text-xs font-medium text-glow">{promoScope(p, (s) => packages.find((x) => x.slug === s)?.title)}</p>
-              </div>
-              <span className="label rounded-full bg-sand/15 px-2.5 py-1 text-[10px] text-sand">Ends in <Countdown to={p.endsAt} compact /></span>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-xl font-semibold text-sand">{p.off}</p>
+              <span className="label text-[9px] text-ice/50">
+                Ends in <Countdown to={p.endsAt} compact />
+              </span>
             </div>
-            <div className="mt-6 flex items-center gap-2">
-              <code className="flex-1 rounded-xl border border-ice/15 bg-ink px-4 py-3 font-mono text-sm tracking-[0.2em]">{p.code}</code>
-              <button onClick={() => copy(p.code)} className="relative overflow-hidden rounded-xl bg-ice px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-glow">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span key={copied === p.code ? "y" : "n"} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} className="block">
-                    {copied === p.code ? "Copied ✓" : "Copy"}
-                  </motion.span>
-                </AnimatePresence>
+            <p className="mt-0.5 truncate text-sm font-medium">{p.title}</p>
+            <p className="truncate text-xs text-glow">{promoScope(p, (s) => packages.find((x) => x.slug === s)?.title)}</p>
+            <div className="mt-3 flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-lg border border-ice/15 bg-ink px-3 py-2 font-mono text-xs tracking-[0.15em]">{p.code}</code>
+              <button onClick={() => copy(p.code)} className="rounded-lg bg-ice px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-glow">
+                {copied === p.code ? "Copied ✓" : "Copy"}
               </button>
             </div>
-            <Link href={p.href} className="label mt-4 inline-block text-[10px] text-glow hover:underline">
-              Browse eligible tours →
-            </Link>
           </motion.div>
         ))}
       </div>
