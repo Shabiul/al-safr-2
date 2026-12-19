@@ -30,7 +30,7 @@ export default function AnimatedTestimonials({ reviews, interval = 6000 }: { rev
         className="grid items-center gap-16 md:grid-cols-2 lg:gap-24"
       >
         <motion.div variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7 } } }}>
-          <Scramble className="label mb-4 block text-glow">[ 07 ] Postcards</Scramble>
+          <Scramble className="label mb-4 block text-glow">[ 06 ] Postcards</Scramble>
           <Reveal as="h2" type="words" className="text-5xl font-semibold leading-[0.9] tracking-tight md:text-7xl">
             Sent back to us.
           </Reveal>

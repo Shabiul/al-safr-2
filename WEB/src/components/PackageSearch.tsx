@@ -45,7 +45,7 @@ const sorts: Record<string, { label: string; fn: (a: Package, b: Package) => num
   "price-desc": { label: "Price: high to low", fn: (a, b) => b.price - a.price },
   rating: { label: "Rating: high to low", fn: (a, b) => b.rating - a.rating },
   duration: { label: "Duration: shortest", fn: (a, b) => nightsOf(a) - nightsOf(b) },
-  soonest: { label: "Soonest departure", fn: (a, b) => a.departures[0].localeCompare(b.departures[0]) },
+  soonest: { label: "Soonest departure", fn: (a, b) => (a.departures[0] ?? "9999").localeCompare(b.departures[0] ?? "9999") },
 };
 
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);

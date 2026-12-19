@@ -14,7 +14,6 @@ import { toTop } from "./SmoothScroll";
 const links = [
   { href: "/packages", label: "Tours" },
   { href: "/#deals", label: "Offers" },
-  { href: "/#destinations", label: "Destinations" },
   { href: "/#how", label: "How it works" },
   { href: "/#contact", label: "Contact" },
 ];
@@ -29,6 +28,7 @@ export default function Nav() {
   // Which services show, their links and their wording are all managed in the CRM (Website content).
   const site = useSite();
   const forms = { ...BOOKING_FORMS, ...site.forms };
+  const menuLinks = site.deals.length ? links : links.filter((l) => l.href !== "/#deals");
   const services = BOOK_TABS.filter((t) => forms[t.on]).map((t) => ({ id: t.id, label: t.label, cfg: site.bookLinks?.find((b) => b.id === t.id) ?? BOOK_LINKS.find((b) => b.id === t.id)! }));
   const wa = (site.settings.whatsapp ?? "").replace(/\D/g, "");
   const [svc, setSvc] = useState<string | null>(null);
@@ -127,7 +127,7 @@ export default function Nav() {
                 )}
               </li>
             ))}
-            {links.map((l) => (
+            {menuLinks.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="label flex items-center leading-none text-ice/80 hover:text-ice">
                   <RollText>{l.label}</RollText>
@@ -196,7 +196,7 @@ export default function Nav() {
             )}
           </div>
         ))}
-        {links.map((l, i) => (
+        {menuLinks.map((l, i) => (
           <div key={l.href} className="overflow-hidden">
             <Link data-menu-item href={l.href} onClick={() => setOpen(false)} className="flex items-baseline gap-4 text-3xl font-light leading-tight sm:text-5xl">
               <span className="label text-glow">0{services.length + i + 1}</span>

@@ -83,6 +83,10 @@ const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 /* Current offers: one large spotlight plus the rest as compact rows */
 export function Deals() {
+  return useSite().deals.length ? <DealsSection /> : null;
+}
+
+function DealsSection() {
   const root = useRef<HTMLElement>(null);
   const { deals, settings } = useSite();
   const [lead, ...rest] = deals;
@@ -236,7 +240,7 @@ export function Included() {
     <section ref={root} id="included" className="relative mx-auto max-w-7xl px-5 py-28 md:px-10">
       <div className="mb-14 flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
-          <Scramble className="label mb-4 block text-glow">[ 05 ] Complete packages</Scramble>
+          <Scramble className="label mb-4 block text-glow">[ 04 ] Complete packages</Scramble>
           <Reveal as="h2" type="words" className="text-5xl font-semibold leading-[0.9] tracking-tight md:text-7xl">
             Everything included. Really everything.
           </Reveal>
@@ -322,7 +326,7 @@ export function Steps() {
   return (
     <section ref={root} id="how" className="relative mx-auto grid max-w-7xl gap-16 px-5 py-28 md:px-10 lg:grid-cols-2">
       <div className="lg:sticky lg:top-[calc(var(--nav-h)+1.5rem)] lg:self-start">
-        <Scramble className="label mb-4 block text-glow">[ 06 ] How it works</Scramble>
+        <Scramble className="label mb-4 block text-glow">[ 05 ] How it works</Scramble>
         <Reveal as="h2" type="words" className="text-5xl font-semibold leading-[0.9] tracking-tight md:text-7xl">
           Four steps from daydream to departure.
         </Reveal>
@@ -383,7 +387,7 @@ export function Cta() {
         />
       </div>
       <ImageTrail images={trailImages} className="absolute inset-0 flex items-center justify-center px-5">
-        <Scramble className="label mb-8 block text-glow">[ 08 ] Ready when you are</Scramble>
+        <Scramble className="label mb-8 block text-glow">[ 07 ] Ready when you are</Scramble>
         <Reveal as="h2" type="chars" className="text-[16vw] font-semibold leading-[0.85] tracking-[-0.05em] md:text-[11vw]">
           Where to next?
         </Reveal>

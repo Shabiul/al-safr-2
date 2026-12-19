@@ -461,7 +461,8 @@ export const exclusionsOf = (p: Package) => [...(p.flights ? [] : ["Internationa
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "2026-11-14" → "14 Nov 2026" (manual so server and client render the same text) */
-export const formatDate = (iso: string) => {
+export const formatDate = (iso: string | undefined) => {
+  if (!iso) return "on request"; // every listed date has passed
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 };
@@ -491,5 +492,3 @@ export const featured = [
   "kenya-great-migration",
 ].map((slug) => packages.find((p) => p.slug === slug)!);
 
-/** first package per country, for the globe */
-export const byCountry = packages.filter((p, i) => packages.findIndex((q) => q.country === p.country) === i);

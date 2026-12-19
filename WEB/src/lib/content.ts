@@ -19,7 +19,16 @@ async function read(): Promise<Content> {
 export async function getContent(): Promise<Content> {
   "use cache";
   cacheTag("content");
-  return read();
+  // Dates are judged here, inside the cache (it refreshes every 15 minutes), so server and browser always agree.
+  // The editor uses readContent, so nothing is removed from what is stored.
+  const c = await read();
+  const now = Date.now();
+  const today = new Date(now + 5.5 * 36e5).toISOString().slice(0, 10); // India date
+  return {
+    ...c,
+    packages: c.packages.map((p) => ({ ...p, departures: p.departures.filter((d) => d >= today) })),
+    settings: { ...c.settings, dealsOver: new Date(c.settings.hotDealEnds).getTime() < now },
+  };
 }
 
 export const getSite = async () => derive(await getContent());

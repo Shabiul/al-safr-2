@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { BOOKING_FORMS, BOOK_TABS } from "@/data/updates";
 import { sendBooking } from "@/app/(site)/actions";
+import { formatDate } from "@/data/packages";
 import { customFor, customKey, fieldCfg, type CustomField, type FieldCfg, type FormLabel } from "@/data/form-fields";
 import { useSite } from "./ContentProvider";
 import { SendOnWhatsApp } from "./WhatsApp";
@@ -358,10 +359,8 @@ function Extra({ form, section }: { form: FormLabel; section: CustomField["secti
 function Contact({ form }: { form: FormLabel }) {
   const F = useFields();
   const phone = F("contact.phone")!;
-  const currencies = { ...BOOKING_FORMS, ...useSite().forms }.currencies;
   return (
-    <fieldset className="space-y-3 border-t border-ice/10 pt-4">
-      <legend className="mb-1 text-sm font-semibold">Your details</legend>
+    <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Fld c={F("contact.name")}>{(c) => <input name="name" required={c.required} placeholder={c.placeholder} autoComplete="name" className="field" />}</Fld>
         <Fld c={F("contact.email")}>{(c) => <input name="email" type="email" required={c.required} placeholder={c.placeholder} autoComplete="email" className="field" />}</Fld>
@@ -380,18 +379,65 @@ function Contact({ form }: { form: FormLabel }) {
           <input name="phone" type="tel" inputMode="tel" required placeholder={phone.placeholder} autoComplete="tel-national" className="field" />
         </Label>
       </div>
-      <Fld c={F("contact.currency")}>{(c) => <Choice name="currency" options={currencies.length ? currencies : ["INR (₹)"]} c={c} />}</Fld>
-      <Fld c={F("contact.notes")}>{(c) => <textarea name="notes" rows={2} required={c.required} placeholder={c.placeholder === "Tell us anything else we should know" || c.placeholder === "Preferred airline, timings, seats, anything else" ? NOTES_HINT[form] : c.placeholder} className="field resize-none" />}</Fld>
       <Extra form={form} section="Your details" />
-    </fieldset>
+    </div>
   );
 }
 
-/** wraps a form: honeypot, posting, and the thank-you state */
-function BookingForm({ kind, children, cta, done }: { kind: "dummy" | "rail" | "hotel" | "bus"; children: React.ReactNode; cta: string; done: string }) {
+/** quotation currency and special requests */
+function Wishes({ form }: { form: FormLabel }) {
+  const F = useFields();
+  const currencies = { ...BOOKING_FORMS, ...useSite().forms }.currencies;
+  return (
+    <>
+      <Fld c={F("contact.currency")}>{(c) => <Choice name="currency" options={currencies.length ? currencies : ["INR (₹)"]} c={c} />}</Fld>
+      <Fld c={F("contact.notes")}>{(c) => <textarea name="notes" rows={2} required={c.required} placeholder={c.placeholder === "Tell us anything else we should know" || c.placeholder === "Preferred airline, timings, seats, anything else" ? NOTES_HINT[form] : c.placeholder} className="field resize-none" />}</Fld>
+    </>
+  );
+}
+
+const STEPS = ["Travel Details", "Traveller Info", "Preferences", "Review & Submit"];
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** what the visitor filled in, read off the steps themselves so fields added in the CRM show up too */
+function summary(form: HTMLFormElement) {
+  const rows: [string, string][] = [];
+  form.querySelectorAll<HTMLElement>("[data-review], [data-step] label").forEach((el) => {
+    if (el instanceof HTMLInputElement) {
+      if (el.value) rows.push([el.dataset.review!, el.value]);
+      return;
+    }
+    const c = el.querySelector<Control>("input:not([type=hidden]), select, textarea");
+    const tick = c instanceof HTMLInputElement && c.type === "checkbox";
+    const name = (tick ? el.textContent : el.querySelector("span")?.textContent)?.replace(/ \*$/, "") ?? "";
+    // the traveller picker is a button with hidden inputs behind it
+    const value = tick ? (c.checked ? "Yes" : "") : c ? (c.type === "date" && c.value ? formatDate(c.value) : c.value) : (el.querySelector("button span")?.textContent ?? "");
+    if (value.trim()) rows.push([name, value]);
+  });
+  return rows;
+}
+
+/** wraps a form: honeypot, the four steps, posting, and the thank-you state. Every step stays mounted, so the post carries all fields */
+function BookingForm({ kind, trip, traveller, prefs, cta, done }: { kind: "dummy" | "rail" | "hotel" | "bus"; trip: React.ReactNode; traveller: React.ReactNode; prefs: React.ReactNode; cta: string; done: string }) {
   const [state, send, pending] = useActionState(sendBooking, { ok: false });
   const coupon = useFields()("contact.coupon");
   const service = ({ dummy: "Flights", rail: "Trains", hotel: "Hotels", bus: "Buses" } as const)[kind];
+  const [step, setStep] = useState(0);
+  const [rows, setRows] = useState<[string, string][]>([]);
+  const form = useRef<HTMLFormElement>(null);
+  const last = step === STEPS.length - 1;
+  const go = (i: number) => {
+    if (i === STEPS.length - 1) setRows(summary(form.current!));
+    setStep(i);
+    // a shorter step must not leave the visitor looking below the form
+    const top = form.current!;
+    if (top.getBoundingClientRect().top < navBottom()) scrollToEl(top, -(navBottom() + 16));
+  };
+  /** moves on only when this step's fields pass the browser's own checks */
+  const next = () => {
+    const fields = form.current!.querySelectorAll<Control>(`[data-step="${step}"] :is(input, select, textarea)`);
+    if ([...fields].every((c) => c.reportValidity())) go(step + 1);
+  };
   if (state.ok)
     return (
       <div role="status" className="flex min-h-80 flex-col items-center justify-center gap-3 text-center">
@@ -402,22 +448,83 @@ function BookingForm({ kind, children, cta, done }: { kind: "dummy" | "rail" | "
       </div>
     );
   return (
-    <form action={send} className="space-y-3">
+    <form
+      ref={form}
+      // not `action=`: React would empty the fields after a refused send (e.g. a bad coupon)
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!last) return next();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => send(data));
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !last && e.target instanceof HTMLInputElement) {
+          e.preventDefault();
+          next();
+        }
+      }}
+      className="space-y-5"
+    >
       <input type="hidden" name="kind" value={kind} />
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-      {children}
-      {coupon && <Coupon use={{ service }} label={coupon.label} placeholder={coupon.placeholder} />}
+
+      <ol className="flex">
+        {STEPS.map((name, i) => (
+          <li key={name} className="relative flex-1 text-center">
+            {i > 0 && <span aria-hidden className={`absolute right-1/2 top-4 h-0.5 w-full ${i <= step ? "bg-glow" : "bg-ice/15"}`} />}
+            <button type="button" disabled={i >= step} onClick={() => go(i)} aria-current={i === step ? "step" : undefined} className="relative flex w-full flex-col items-center gap-1.5">
+              <span className={`flex size-8 items-center justify-center rounded-full text-sm font-semibold ${i <= step ? "bg-glow text-ink" : "bg-[color-mix(in_srgb,var(--ice)_15%,var(--ink))] text-ice/60"}`}>
+                {i < step ? "✓" : i + 1}
+              </span>
+              <span className={`text-[11px] leading-tight ${i === step ? "font-semibold" : "text-ice/50"}`}>{name}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <div data-step="0" className={step === 0 ? "space-y-3" : "hidden"}>
+        {trip}
+      </div>
+      <div data-step="1" className={step === 1 ? "space-y-3" : "hidden"}>
+        {traveller}
+      </div>
+      <div data-step="2" className={step === 2 ? "space-y-3" : "hidden"}>
+        {prefs}
+        {coupon && <Coupon use={{ service }} label={coupon.label} placeholder={coupon.placeholder} />}
+      </div>
+      {last && (
+        <dl className="divide-y divide-ice/10 rounded-2xl border border-ice/10 px-4 text-sm">
+          {rows.map(([k, v], i) => (
+            <div key={i} className="flex justify-between gap-4 py-2">
+              <dt className="text-ice/60">{k}</dt>
+              <dd className="min-w-0 whitespace-pre-line break-words text-right font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
       {state.error && (
         <p role="alert" className="text-sm text-sand">
           {state.error}
         </p>
       )}
-      <button
-        disabled={pending}
-        className="w-full rounded-xl bg-glow py-3.5 text-sm font-semibold text-ink transition-opacity hover:opacity-90 disabled:opacity-60"
-      >
-        {pending ? "Sending…" : cta}
-      </button>
+      <div className="flex gap-3">
+        {step > 0 && (
+          <button type="button" onClick={() => go(step - 1)} className="rounded-xl border border-ice/20 px-5 py-3.5 text-sm font-semibold transition-colors hover:border-glow">
+            ← Previous
+          </button>
+        )}
+        {/* keys keep React from reusing the Next button as the submit button under the same click */}
+        {last ? (
+          <button key="send" disabled={pending} className="flex-1 rounded-xl bg-glow py-3.5 text-sm font-semibold text-ink transition-opacity hover:opacity-90 disabled:opacity-60">
+            {pending ? "Sending…" : cta}
+          </button>
+        ) : (
+          <button key="next" type="button" onClick={next} className="flex-1 rounded-xl bg-glow py-3.5 text-sm font-semibold text-ink transition-opacity hover:opacity-90">
+            Next: {STEPS[step + 1]} →
+          </button>
+        )}
+      </div>
     </form>
   );
 }
@@ -457,8 +564,12 @@ function DummyTicket({ f }: { f: Forms }) {
       )}
 
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
-        <BookingForm kind="dummy" cta={f.flightsCta} done="Our team will contact you on the number you gave, usually within 30 minutes.">
-          <input type="hidden" name="trip" value={trip} />
+        <BookingForm
+          kind="dummy"
+          cta={f.flightsCta}
+          done="Our team will contact you on the number you gave, usually within 30 minutes."
+          trip={<>
+          <input type="hidden" name="trip" value={trip} data-review="Trip" />
           {tripOn && <Pills value={trip} options={["One Way", "Round Trip"]} onChange={setTrip} />}
           <div className="grid gap-4 sm:grid-cols-2">
             <Fld c={F("flights.from")}>{(c) => <input name="from" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
@@ -469,17 +580,25 @@ function DummyTicket({ f }: { f: Forms }) {
             {trip === "Round Trip" && (
               <Fld c={F("flights.return")}>{(c) => <input name="return" type="date" required={c.required} min={dep || today} className="field" />}</Fld>
             )}
-            <Fld c={F("flights.travellers")}>{() => <Pax seniors={false} />}</Fld>
-            <Fld c={F("flights.class")}>{(c) => <Choice name="class" options={classes} c={c} />}</Fld>
             <Fld c={F("flights.purpose")}>{(c) => <Choice name="purpose" options={PURPOSES} c={c} />}</Fld>
+          </div>
+          <Extra form="Flights" section="Trip details" />
+          </>}
+          traveller={<>
+          <Contact form="Flights" />
+          <div className="grid gap-4 sm:grid-cols-2">
             <Fld c={F("flights.nationality")}>{(c) => <Choice name="nationality" options={nats} c={c} />}</Fld>
+            <Fld c={F("flights.travellers")}>{() => <Pax seniors={false} />}</Fld>
             <Fld c={F("flights.passengers")} className="sm:col-span-2">
               {(c) => <textarea name="passengers" required={c.required} rows={2} placeholder={c.placeholder} className="field resize-none" />}
             </Fld>
           </div>
-          <Extra form="Flights" section="Trip details" />
-          <Contact form="Flights" />
-        </BookingForm>
+          </>}
+          prefs={<>
+          <Fld c={F("flights.class")}>{(c) => <Choice name="class" options={classes} c={c} />}</Fld>
+          <Wishes form="Flights" />
+          </>}
+        />
       </div>
     </div>
   );
@@ -544,8 +663,8 @@ function Rail({ f }: { f: Forms }) {
         kind="rail"
         cta={p === 1 ? f.trainsPassCta : f.trainsCta}
         done="Our rail desk will send you options and prices on the number you gave."
-      >
-        <input type="hidden" name="product" value={PRODUCTS[p][0]} />
+        trip={<>
+        <input type="hidden" name="product" value={PRODUCTS[p][0]} data-review="Ticket type" />
         {p === 2 && popular && (
           <div className="rounded-2xl bg-ice/5 p-4">
             <p className="mb-3 text-sm font-semibold">{popular.label}</p>
@@ -563,7 +682,7 @@ function Rail({ f }: { f: Forms }) {
                 </button>
               ))}
             </div>
-            <input type="hidden" name="country" value={country} />
+            <input type="hidden" name="country" value={country} data-review="Country" />
           </div>
         )}
 
@@ -580,19 +699,27 @@ function Rail({ f }: { f: Forms }) {
             {(c) => <input name="date" type="date" required={c.required} min={today} className="field" />}
           </Fld>
           {p !== 1 && <Fld c={F("trains.time")}>{(c) => <input name="time" type="time" required={c.required} defaultValue="06:00" className="field" />}</Fld>}
-          <Fld c={F("trains.pax")}>{() => <Pax />}</Fld>
+        </div>
+        <Extra form="Trains" section="Trip details" />
+        </>}
+        traveller={<>
+        <Contact form="Trains" />
+        <div className="grid gap-4 md:grid-cols-2">
           <Fld c={F("trains.nationality")}>{(c) => <Choice name="nationality" options={nats} c={c} />}</Fld>
-          <Fld c={F("trains.railClass")}>{(c) => <Choice name="railClass" options={RAIL_CLASSES} c={c} />}</Fld>
-          <Fld c={F("trains.passengers")}>
-            {(c) => <textarea name="passengers" required={c.required} rows={1} placeholder={c.placeholder} className="field resize-none" />}
+          <Fld c={F("trains.pax")}>{() => <Pax />}</Fld>
+          <Fld c={F("trains.passengers")} className="md:col-span-2">
+            {(c) => <textarea name="passengers" required={c.required} rows={2} placeholder={c.placeholder} className="field resize-none" />}
           </Fld>
         </div>
         {f.railNotice && F("trains.nationality") && (
           <p className="rounded-xl border border-sand/40 bg-sand/10 px-4 py-3 text-xs text-ice/75">ⓘ {f.railNotice}</p>
         )}
-        <Extra form="Trains" section="Trip details" />
-        <Contact form="Trains" />
-      </BookingForm>
+        </>}
+        prefs={<>
+        <Fld c={F("trains.railClass")}>{(c) => <Choice name="railClass" options={RAIL_CLASSES} c={c} />}</Fld>
+        <Wishes form="Trains" />
+        </>}
+      />
     </div>
   );
 }
@@ -617,7 +744,11 @@ function Hotel({ f }: { f: Forms }) {
         </div>
       )}
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
-        <BookingForm kind="hotel" cta={f.hotelsCta} done="Our team will send hotel options and prices on the number you gave.">
+        <BookingForm
+          kind="hotel"
+          cta={f.hotelsCta}
+          done="Our team will send hotel options and prices on the number you gave."
+          trip={<>
           <div className="grid gap-4 sm:grid-cols-2">
             <Fld c={F("hotels.to")} className="sm:col-span-2">
               {(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}
@@ -626,14 +757,22 @@ function Hotel({ f }: { f: Forms }) {
               {(c) => <input name="date" type="date" required={c.required} min={today} value={inn} onChange={(e) => setInn(e.target.value)} className="field" />}
             </Fld>
             <Fld c={F("hotels.return")}>{(c) => <input name="return" type="date" required={c.required} min={inn || today} className="field" />}</Fld>
-            <Fld c={F("hotels.guests")}>{() => <Pax seniors={false} />}</Fld>
-            <Fld c={F("hotels.class")}>{(c) => <Choice name="class" options={stars} c={c} />}</Fld>
             <Fld c={F("hotels.rooms")}>{(c) => <Choice name="rooms" options={ROOMS} c={c} />}</Fld>
-            <Fld c={F("hotels.meals")}>{(c) => <Choice name="meals" options={MEALS} c={c} />}</Fld>
           </div>
           <Extra form="Hotels" section="Trip details" />
+          </>}
+          traveller={<>
           <Contact form="Hotels" />
-        </BookingForm>
+          <Fld c={F("hotels.guests")}>{() => <Pax seniors={false} />}</Fld>
+          </>}
+          prefs={<>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Fld c={F("hotels.class")}>{(c) => <Choice name="class" options={stars} c={c} />}</Fld>
+            <Fld c={F("hotels.meals")}>{(c) => <Choice name="meals" options={MEALS} c={c} />}</Fld>
+          </div>
+          <Wishes form="Hotels" />
+          </>}
+        />
       </div>
     </div>
   );
@@ -657,18 +796,28 @@ function Bus({ f }: { f: Forms }) {
         </div>
       )}
       <div className="rounded-3xl border border-ice/10 bg-ink/40 p-5 md:p-6">
-        <BookingForm kind="bus" cta={f.busesCta} done="Our team will confirm bus options and fares on the number you gave.">
+        <BookingForm
+          kind="bus"
+          cta={f.busesCta}
+          done="Our team will confirm bus options and fares on the number you gave."
+          trip={<>
           <div className="grid gap-4 sm:grid-cols-2">
             <Fld c={F("buses.from")}>{(c) => <input name="from" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
             <Fld c={F("buses.to")}>{(c) => <input name="to" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
             <Fld c={F("buses.date")}>{(c) => <input name="date" type="date" required={c.required} min={today} className="field" />}</Fld>
-            <Fld c={F("buses.pax")}>{() => <Pax seniors={false} />}</Fld>
-            <Fld c={F("buses.busType")}>{(c) => <Choice name="busType" options={BUS_TYPES} c={c} />}</Fld>
             <Fld c={F("buses.pickup")}>{(c) => <input name="pickup" required={c.required} placeholder={c.placeholder} autoComplete="off" className="field" />}</Fld>
           </div>
           <Extra form="Buses" section="Trip details" />
+          </>}
+          traveller={<>
           <Contact form="Buses" />
-        </BookingForm>
+          <Fld c={F("buses.pax")}>{() => <Pax seniors={false} />}</Fld>
+          </>}
+          prefs={<>
+          <Fld c={F("buses.busType")}>{(c) => <Choice name="busType" options={BUS_TYPES} c={c} />}</Fld>
+          <Wishes form="Buses" />
+          </>}
+        />
       </div>
     </div>
   );

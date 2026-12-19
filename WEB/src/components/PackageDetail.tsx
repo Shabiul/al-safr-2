@@ -140,6 +140,7 @@ export default function PackageDetail({ p, next }: { p: Package; next: Package }
               </dl>
               <p className="label mb-3 mt-6 text-[10px] text-frost/60">Upcoming departures</p>
               <ul className="flex flex-wrap gap-2">
+                {!p.departures.length && <li className="text-sm text-ice/60">Dates on request</li>}
                 {p.departures.map((d) => (
                   <li key={d} className="rounded-full border border-ice/15 px-3.5 py-1.5 text-sm">
                     {formatDate(d)}

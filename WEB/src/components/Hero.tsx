@@ -170,9 +170,6 @@ export default function Hero() {
             <Link href="/packages" className="label group flex items-center gap-3 bg-white px-6 py-4 text-[12px] font-semibold text-[#1d242c] transition-colors hover:bg-[#9fd3ff]">
               Find a tour <span className="transition-transform group-hover:translate-x-1">→</span>
             </Link>
-            <Link href="/#destinations" className="label border border-white/70 px-6 py-4 text-[12px] font-semibold transition-colors hover:bg-white hover:text-[#1d242c]">
-              See destinations
-            </Link>
           </div>
         </div>
 

@@ -6,7 +6,7 @@ import { DEFAULT_PREFS, type Prefs } from "./theme-boot";
 import { FORM_FIELDS, type BuiltinField, type CustomField } from "@/data/form-fields";
 import { img } from "@/data/img";
 
-export type Settings = { heroImage: string; hotDealEnds: string; featured: string[]; whatsapp?: string };
+export type Settings = { heroImage: string; hotDealEnds: string; featured: string[]; whatsapp?: string; /** set on the public site once hotDealEnds has passed */ dealsOver?: boolean };
 
 export type Content = {
   packages: Package[];
@@ -46,10 +46,9 @@ export function derive(c: Content) {
     ...c,
     packages,
     categories: ["All", ...new Set(packages.map((p) => p.category))] as string[],
-    deals: packages.filter((p) => p.was),
+    deals: c.settings.dealsOver ? [] : packages.filter((p) => p.was),
+    alerts: c.settings.dealsOver ? c.alerts.filter((a) => a.tone !== "deal") : c.alerts,
     featured: c.settings.featured.map((s) => packages.find((p) => p.slug === s)).filter((p): p is Package => !!p),
-    /** first package per country, for the globe */
-    byCountry: packages.filter((p, i) => packages.findIndex((q) => q.country === p.country) === i),
     departureMonths: [...new Set(packages.flatMap((p) => p.departures.map((d) => d.slice(0, 7))))].sort(),
     countries: [...new Set(packages.map((p) => p.country))],
   };

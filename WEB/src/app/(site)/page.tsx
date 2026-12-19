@@ -1,9 +1,8 @@
 import Hero from "@/components/Hero";
 import PackagesRail from "@/components/PackagesRail";
-import GlobeSection from "@/components/GlobeSection";
 import { Cta, Deals, Included, Steps, Styles, Testimonials } from "@/components/HomeSections";
 import { Marquee } from "@/components/ui";
-import { DepartureBoard, PhotoWall } from "@/components/AnimatedSections";
+import { PhotoWall } from "@/components/AnimatedSections";
 import { getSite } from "@/lib/content";
 import NewsEvents from "@/components/NewsEvents";
 import TravelLinks from "@/components/TravelLinks";
@@ -27,8 +26,6 @@ export default async function Home() {
       <Deals />
       <PromoCodes />
       <TravelLinks />
-      <DepartureBoard />
-      <GlobeSection />
       <NewsEvents />
       <PhotoWall />
       <Included />

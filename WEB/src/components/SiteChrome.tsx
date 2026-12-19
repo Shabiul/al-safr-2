@@ -197,7 +197,7 @@ export function NotificationBell() {
   const markOne = (id: string) => readStore.set([...read, id].join(","));
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="sm:relative">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
@@ -220,7 +220,7 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.25 }}
-            className="frost-glass absolute right-0 top-12 w-[min(360px,90vw)] origin-top-right overflow-hidden rounded-2xl"
+            className="frost-glass absolute inset-x-0 top-[calc(100%+8px)] origin-top-right !bg-night sm:left-auto sm:top-12 sm:w-[360px] overflow-hidden rounded-2xl"
             data-lenis-prevent
           >
             <div className="flex items-center justify-between border-b border-ice/10 px-4 py-3">
@@ -385,8 +385,6 @@ const TINTS: [string, string][] = [
   ["#packages", "aqua"],
   ["#deals", "sand"],
   ["#book", "aqua"],
-  ["#departures", "lilac"],
-  ["#destinations", "aqua"],
   ["#news", "sage"],
   ["#collection", "paper"],
   ["#included", "aqua"],
