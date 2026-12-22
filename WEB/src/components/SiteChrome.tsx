@@ -329,7 +329,8 @@ export function DealToast() {
 
 /* ---------- promo codes strip ---------- */
 
-export function PromoCodes() {
+/** the active discount codes; `inside` = shown within another section (the booking forms) instead of as its own band */
+export function PromoCodes({ inside = false }: { inside?: boolean }) {
   const site = useSite();
   const { packages } = site;
   const now = useNow(); // null on the server, so the list is the same on first paint; expired codes drop out once the clock is known
@@ -344,9 +345,10 @@ export function PromoCodes() {
     setTimeout(() => setCopied((c) => (c === code ? null : c)), 1800);
   };
   if (!PROMOS.length) return null;
+  const Wrap = inside ? "div" : "section";
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-12 md:px-10 lg:pb-8">
-      <p className="label mb-3 text-glow">[ % ] Discount codes</p>
+    <Wrap className={inside ? "mt-10" : "mx-auto max-w-7xl px-5 pb-12 md:px-10 lg:pb-8"}>
+      <p className="label mb-3 text-glow">{inside ? "Discount codes — use them in the last step of any form" : "[ % ] Discount codes"}</p>
       <div className="grid gap-3 md:grid-cols-3">
         {PROMOS.map((p, i) => (
           <motion.div
@@ -374,7 +376,7 @@ export function PromoCodes() {
           </motion.div>
         ))}
       </div>
-    </section>
+    </Wrap>
   );
 }
 

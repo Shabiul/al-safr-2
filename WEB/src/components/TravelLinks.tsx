@@ -7,6 +7,7 @@ import { sendBooking } from "@/app/(site)/actions";
 import { formatDate } from "@/data/packages";
 import { customFor, customKey, fieldCfg, type CustomField, type FieldCfg, type FormLabel } from "@/data/form-fields";
 import { useSite } from "./ContentProvider";
+import { PromoCodes } from "./SiteChrome";
 import { SendOnWhatsApp } from "./WhatsApp";
 import Coupon from "./Coupon";
 import { navBottom, scrollToEl, snapToEl } from "./SmoothScroll";
@@ -173,6 +174,7 @@ export default function TravelLinks() {
             ))}
           </div>
         )}
+        <PromoCodes inside />
         <p className="mt-6 text-xs text-ice/40">Every request goes straight to our team, who reply on the number you give.</p>
       </section>
     </div>

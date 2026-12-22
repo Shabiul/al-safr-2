@@ -6,7 +6,7 @@ import { PhotoWall } from "@/components/AnimatedSections";
 import { getSite } from "@/lib/content";
 import NewsEvents from "@/components/NewsEvents";
 import TravelLinks from "@/components/TravelLinks";
-import { PromoCodes, ScrollTint } from "@/components/SiteChrome";
+import { ScrollTint } from "@/components/SiteChrome";
 
 export default async function Home() {
   const { countries: words } = await getSite();
@@ -24,7 +24,6 @@ export default async function Home() {
       />
       <PackagesRail />
       <Deals />
-      <PromoCodes />
       <TravelLinks />
       <NewsEvents />
       <PhotoWall />

@@ -160,6 +160,7 @@ export default function Nav() {
 
       <div
         ref={menu}
+        data-lenis-prevent
         className="fixed inset-0 z-[45] hidden flex-col gap-3 overflow-y-auto bg-night px-6 pb-16 pt-28 sm:px-8 [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto [&>*]:shrink-0"
         style={{ clipPath: "circle(0% at 100% 0%)" }}
       >

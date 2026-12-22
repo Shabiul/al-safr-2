@@ -292,3 +292,9 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* one screen per scroll on the home page (SmoothScroll.tsx): a short section is stretched to the screen and centred */
+.stepping main > section:not(:first-child) {
+  min-height: calc(100svh - var(--nav-h));
+  align-content: center;
+}
